@@ -9,6 +9,7 @@ import 'package:problemx/firebase_options.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
 import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/providers/user_provider.dart';
+import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 import 'package:provider/provider.dart';
 
 String key =
@@ -103,7 +104,7 @@ class MainApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       theme: _buildLightTheme(),
       darkTheme: _buildDarkTheme(),
-      home: ProfileScreen(),
+      home: LoginScreen(),
     );
   }
 }
