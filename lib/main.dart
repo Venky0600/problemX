@@ -1,3 +1,4 @@
+import 'package:cloudinary_url_gen/cloudinary.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,12 +11,19 @@ import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
+String key =
+    "cloudinary://155528471387888:owbIHX2E99MFBQ8Ya903NGG-bls@dlwxxqsgg";
+var cloudinary = Cloudinary.fromStringUrl(key);
+
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform
   );
+  cloudinary.config.urlConfig.secure = true;
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  
   if (kIsWeb) {
     runApp(
       DevicePreview(
