@@ -28,4 +28,5 @@ dev_dependencies:
 flutter:
   assets:
     - assets/profile_page_icons/
+    - assets/login_screen_icons/google.svg
   uses-material-design: true
