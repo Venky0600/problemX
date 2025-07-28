@@ -1,15 +1,20 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:device_preview/device_preview.dart';
+import 'package:problemx/firebase_options.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
 import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform
+  );
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   if (kIsWeb) {
     runApp(

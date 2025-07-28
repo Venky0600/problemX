@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "931572783107",
+    "project_id": "problemx-ce28e",
+    "storage_bucket": "problemx-ce28e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:931572783107:android:3178ec1a37145f6ba15636",
+        "android_client_info": {
+          "package_name": "com.example.problemx"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmJgB6fMAUZRjzPp0Xcq3EhFRLJmWTL_o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
