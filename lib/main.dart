@@ -104,7 +104,7 @@ class MainApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       theme: _buildLightTheme(),
       darkTheme: _buildDarkTheme(),
-      home: LoginScreen(),
+      home: ProfileScreen(),
     );
   }
 }

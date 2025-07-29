@@ -46,6 +46,9 @@ class _PostPageWidgetState extends State<PostPageWidget> {
     isCollab = false;
 
   }
+  String captialize(String s){
+  return s[0].toUpperCase() + s.substring(1);
+}
 
   @override
   Widget build(BuildContext context) {
@@ -433,11 +436,12 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                 child: ListTile(
                   leading: CircleAvatar(
                     radius: 20,
-                    backgroundImage: NetworkImage(user.imgUrl),
+                    backgroundImage: user.imgUrl.isEmpty? NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s") :NetworkImage(user.imgUrl),
                   ),
                   title: Text(
-                    user.name,
-                    style: Theme.of(context).textTheme.headlineMedium,
+                    user.name.length <= 15 ?
+                    user.name : user.name.trim().split(" ").first,
+                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(fontSize: 16),
                   ),
                   subtitle: Text(
                     "• ${_timeStamp(post.timeStamp)}",

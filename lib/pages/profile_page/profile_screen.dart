@@ -1,4 +1,6 @@
 import 'package:buttons_tabbar/buttons_tabbar.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:problemx/models/profile_models/posts_model.dart';
@@ -14,10 +16,11 @@ import 'package:problemx/widgets/profile_page_widgets/skill_widgets/skill_widget
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
-import 'package:provider/provider.dart';
+
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  
+   const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -27,13 +30,25 @@ class _ProfileScreenState extends State<ProfileScreen>
     with TickerProviderStateMixin {
   File? _bannerImg;
   File? _profileImg;
+
+  
+  Future<UserModel?> fetchCurrentUserModel() async {
+  final user = FirebaseAuth.instance.currentUser;
+  debugPrint("Current user Id: ${user?.uid}");
+   if (user == null) return null;
+
+  final doc = await FirebaseFirestore.instance.collection('user').doc(user.uid).get();
+   if (!doc.exists) return null;
+
+  return UserModel.fromMap(doc.data()!);
+}
   
 
   Future<void> _banner() async {
     final pickedFile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
     );
-
+    if (!mounted) return; 
     if (pickedFile != null) {
       setState(() {
         _bannerImg = File(pickedFile.path);
@@ -45,7 +60,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     final pickedFile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
     );
-
+    if (!mounted) return; 
     if (pickedFile != null) {
       setState(() {
         _profileImg = File(pickedFile.path);
@@ -54,13 +69,14 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   bool isVerified = true;
-  int points = 50;
-  int level = 1;
-  int achievements = 0;
   late final TabController _ctrl;
-  int _index = 0;
-  int collabrations = 0;
-  int post = 0;
+   int _index = 0;
+  @override
+
+void dispose() {
+  _ctrl.dispose();
+  super.dispose();
+}
  
 
   @override
@@ -79,62 +95,78 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<UserProvider>(context).user;
-   final List<Widget> pages = [
-    PostPageWidget(user: user),
-    SkillWidget(),
-    OverviewWidget(user: user),
-    CodingProfiles(user: user),
-  ];
+  
     ThemeData theme = Theme.of(context);
     ColorScheme colorScheme = theme.colorScheme;
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            //Profile Card
-            _profileCard(
-              context,
-              user,
-              isVerified,
-              _banner,
-              _profile,
-              _bannerImg,
-              _profileImg,
-              theme,
-              colorScheme,
-            ),
 
-            //points and acheivements details
-            Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: _buildPointsGrid(
-                user.points,
-                user.level,
-                user.acheivements,
-                user.collabrations,
+    return FutureBuilder<UserModel?>(
+      future: fetchCurrentUserModel(),
+      builder: (context, snapshot){
+        if(snapshot.connectionState == ConnectionState.waiting){
+          return Center(child: CircularProgressIndicator(),);
+        }
+         if (snapshot.hasError) {
+      return Center(child: Text("Something went wrong: ${snapshot.error}"));
+    }
+        if(!snapshot.hasData || snapshot.data == null){
+          return Center(child: Text("User data not found"),);
+        }
+        final user = snapshot.data!;
+        final List<Widget> pages = [
+      PostPageWidget(user: user),
+      SkillWidget(),
+      OverviewWidget(user: user),
+      CodingProfiles(user: user),
+    ];
+      
+      return Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              //Profile Card
+              _profileCard(
+                context,
                 user,
+                isVerified,
+                _banner,
+                _profile,
+                _bannerImg,
+                _profileImg,
+                theme,
+                colorScheme,
               ),
-            ),
-
-            const SizedBox(height: 12),
-            //tab bar
-            _buildTabBar(
-              _ctrl,
-              _index,
-              _updateTab,
-              context,
-              theme,
-              colorScheme,
-            ),
-
-            IndexedStack(index: _index, children: pages),
-          ],
+      
+              //points and acheivements details
+              Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: _buildPointsGrid(
+                  user.points,
+                  user.level,
+                  user.acheivements,
+                  user.collabrations,
+                  user,
+                ),
+              ),
+      
+              const SizedBox(height: 12),
+              //tab bar
+              _buildTabBar(
+                _ctrl,
+                _index,
+                _updateTab,
+                context,
+                theme,
+                colorScheme,
+              ),
+      
+              IndexedStack(index: _index, children: pages),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+  });
   }
 }
 
@@ -247,7 +279,7 @@ Widget _profileCard(
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         image: DecorationImage(
-                                          image: FileImage(profileImg!),
+                                          image: profileImg != null ? FileImage(profileImg) : NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr3jhpAFYpzxx39DRuXIYxNPXc0zI5F6IiMQ&s"),
                                           fit: BoxFit.cover,
                                         ),
                                       ),
@@ -260,9 +292,9 @@ Widget _profileCard(
                             child: CircleAvatar(
                               radius: 35,
                               backgroundImage:
-                                  profileImg != null
-                                      ? FileImage(profileImg)
-                                      : NetworkImage(user.imgUrl)
+                                  user.imgUrl.isNotEmpty
+                                      ? FileImage(profileImg!)
+                                      : NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s",)
                                           as ImageProvider,
                             ),
                           ),
@@ -331,9 +363,9 @@ Widget _profileCard(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    user.name,
+                    captialize(user.name),
                     style: theme.textTheme.headlineLarge?.copyWith(
-                      color: colorScheme.onSurface,
+                      color: colorScheme.onSurface, fontSize: 18
                     ),
                   ),
                   SizedBox(width: 8),
@@ -358,13 +390,13 @@ Widget _profileCard(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    user.jobTitle,
+                    captialize(user.jobTitle),
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: colorScheme.onSurface.withOpacity(0.8),
                     ),
                   ),
                   Text(
-                    user.company,
+                    captialize(user.company),
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: colorScheme.onSurface.withOpacity(0.8),
                     ),
@@ -375,7 +407,7 @@ Widget _profileCard(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: DetailsWidget(
                       icon: Icons.location_on_outlined,
-                      text: user.address,
+                      text: captialize(user.address),
                       iconColor: colorScheme.onSurface.withOpacity(0.6),
                     ),
                   ),
@@ -408,6 +440,10 @@ Widget _profileCard(
       ),
     ],
   );
+}
+
+String captialize(String s){
+  return s[0].toUpperCase() + s.substring(1);
 }
 
 Widget _buildPointsGrid(

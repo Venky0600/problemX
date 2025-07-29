@@ -42,9 +42,61 @@ class UserModel {
     
   });
 
+  factory UserModel.fromMap(Map<String, dynamic> map) {
+  return UserModel(
+    imgUrl: map['imgUrl'] ?? '',
+    name: map['name'] ?? '',
+    address: map['address'] ?? '',
+    jobTitle: map['jobTitle'] ?? '',
+    company: map['company'] ?? '',
+    joinDate: map['joinDate'] ?? '',
+    email: map['email'] ?? '',
+    mobile: map['mobile'] ?? '',
+    profileLink: map['profileLink'],
+    bio: map['bio'],
+    leetcodeProfile: map['leetcodeProfile'],
+    hackerRankProfile: map['hackerRankProfile'],
+    codechefProfile: map['codechefProfile'],
+    githubProfile: map['githubProfile'],
+    level: map['level'] ?? 0,
+    points: map['points'] ?? 2000,
+    collabrations: map['collabrations'] ?? 0,
+    acheivements: map['acheivements'] ?? 0,
+    claimedBadges: List<String>.from(map['claimedBadges'] ?? []),
+  );
+}
+
+Map<String, dynamic> toMap() {
+  return {
+    'imgUrl': imgUrl,
+    'name': name,
+    'address': address,
+    'jobTitle': jobTitle,
+    'company': company,
+    'joinDate': joinDate,
+    'email': email,
+    'mobile': mobile,
+    'profileLink': profileLink,
+    'bio': bio,
+    'leetcodeProfile': leetcodeProfile,
+    'hackerRankProfile': hackerRankProfile,
+    'codechefProfile': codechefProfile,
+    'githubProfile': githubProfile,
+    'level': level,
+    'points': points,
+    'collabrations': collabrations,
+    'acheivements': acheivements,
+    'claimedBadges': claimedBadges,
+  };
+}
+
+
+
  void addPoints(int value){
     points += value;
   }
+
+
 }
 
 
