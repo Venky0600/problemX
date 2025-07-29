@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:problemx/models/profile_models/posts_model.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
-import 'package:problemx/providers/user_provider.dart';
 import 'package:problemx/widgets/profile_page_widgets/coding_profile_widgets.dart/coding_profiles.dart';
 import 'package:problemx/widgets/profile_page_widgets/details_widget.dart';
 import 'package:problemx/widgets/profile_page_widgets/overview_widget.dart';
@@ -16,7 +15,9 @@ import 'package:problemx/widgets/profile_page_widgets/skill_widgets/skill_widget
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
-
+// setState(() {
+//   _userFuture = fetchCurrentUserModel();
+// });
 
 class ProfileScreen extends StatefulWidget {
   
@@ -34,7 +35,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   
   Future<UserModel?> fetchCurrentUserModel() async {
   final user = FirebaseAuth.instance.currentUser;
-  debugPrint("Current user Id: ${user?.uid}");
    if (user == null) return null;
 
   final doc = await FirebaseFirestore.instance.collection('user').doc(user.uid).get();
@@ -78,11 +78,12 @@ void dispose() {
   super.dispose();
 }
  
-
+late Future<UserModel?> _userFuture;
   @override
   void initState() {
     super.initState();
     _ctrl = TabController(length: 4, vsync: this);
+    _userFuture = fetchCurrentUserModel();
   }
 
   void _updateTab(int index) {
@@ -100,7 +101,7 @@ void dispose() {
     ColorScheme colorScheme = theme.colorScheme;
 
     return FutureBuilder<UserModel?>(
-      future: fetchCurrentUserModel(),
+      future: _userFuture,
       builder: (context, snapshot){
         if(snapshot.connectionState == ConnectionState.waiting){
           return Center(child: CircularProgressIndicator(),);
