@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:problemx/firebase_options.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
-import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/providers/user_provider.dart';
 import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 import 'package:provider/provider.dart';
@@ -104,7 +103,7 @@ class MainApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       theme: _buildLightTheme(),
       darkTheme: _buildDarkTheme(),
-      home: ProfileScreen(),
+      home: LoginScreen(),
     );
   }
 }

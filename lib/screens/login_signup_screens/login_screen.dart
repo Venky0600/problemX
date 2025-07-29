@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:problemx/pages/profile_page/profile_screen.dart';
+import 'package:problemx/screens/bottom_navigation_bar/bottom_nav_bar.dart';
 import 'package:problemx/screens/login_signup_screens/signup_screen.dart';
 import 'package:problemx/widgets/login_screen_widgets/socialmedia_buttons.dart';
 import 'package:problemx/widgets/login_screen_widgets/textfield.dart';
@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 MaterialPageRoute(
                                   builder:
                                       (context) =>
-                                          ProfileScreen(),
+                                          BottomNavBar(),
                                 ),
                                 (route) => false,
                               );
