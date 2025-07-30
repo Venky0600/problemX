@@ -45,11 +45,22 @@ class PointsWidget extends StatelessWidget {
             visible: !isReward,
             replacement: InkWell(
               onTap: () {
+                final userProvider = Provider.of<UserProvider>(
+                  context,
+                  listen: false,
+                );
+
                 showDialog(
                   context: context,
-                  builder: (context) {
-                    return Dialog.fullscreen(child: RewardPageWidget());
-                  },
+                  builder:
+                      (context) => ChangeNotifierProvider.value(
+                        value: userProvider,
+                        child: Builder(
+                          builder: (innerContext) {
+                            return Dialog.fullscreen(child: RewardPageWidget());
+                          },
+                        ),
+                      ),
                 );
               },
               child: SvgPicture.asset(
@@ -61,6 +72,9 @@ class PointsWidget extends StatelessWidget {
                 isPoints
                     ? Consumer<UserProvider>(
                       builder: (context, provider, child) {
+                        if(!provider.isInitialized){
+                          return CircularProgressIndicator();
+                        }
                         return Text(
                           "${provider.user.points}",
                           style: TextStyle(

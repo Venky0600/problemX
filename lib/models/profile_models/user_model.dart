@@ -1,18 +1,20 @@
 class UserModel {
-  final String imgUrl;
-  final String name;
-  final String address;
-  final String jobTitle;
-  final String company;
+  final String uid;
+   String profileImgUrl;
+   String bannerImgUrl;
+   String name;
+   String address;
+   String jobTitle;
+   String company;
   final String joinDate;
-  final String email;
-  final String mobile;
-  final String? profileLink;
-  final String? bio;
-  final String? leetcodeProfile;
-  final String? hackerRankProfile;
-  final String? codechefProfile;
-  final String? githubProfile;
+   String email;
+   String mobile;
+   String? profileLink;
+   String? bio;
+   String? leetcodeProfile;
+   String? hackerRankProfile;
+   String? codechefProfile;
+   String? githubProfile;
   List<String> claimedBadges=[];
    int level;
    int points = 50;
@@ -20,7 +22,9 @@ class UserModel {
    int acheivements;
 
   UserModel({
-    required this.imgUrl,
+    required this.uid,
+    required this.profileImgUrl,
+    required this.bannerImgUrl,
     required this.name,
     required this.address,
     required this.jobTitle,
@@ -44,7 +48,9 @@ class UserModel {
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
   return UserModel(
-    imgUrl: map['imgUrl'] ?? '',
+    uid: map['uid'] ?? '',
+    profileImgUrl: map['profileImgUrl'] ?? '',
+    bannerImgUrl: map['bannerImgUrl'] ?? '',
     name: map['name'] ?? '',
     address: map['address'] ?? '',
     jobTitle: map['jobTitle'] ?? '',
@@ -68,7 +74,9 @@ class UserModel {
 
 Map<String, dynamic> toMap() {
   return {
-    'imgUrl': imgUrl,
+    'profileImgUrl': profileImgUrl,
+    'bannerImgUrl': bannerImgUrl,
+    'uid':uid,
     'name': name,
     'address': address,
     'jobTitle': jobTitle,

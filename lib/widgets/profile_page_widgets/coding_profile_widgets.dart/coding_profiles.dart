@@ -9,13 +9,22 @@ class CodingProfiles extends StatelessWidget {
   const CodingProfiles({super.key, required this.user});
 
   static Future<void> _launchUrl(String url) async {
-    Uri uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-    } else {
-      throw 'Could not launch $url';
-    }
+  if (url.trim().isEmpty) return;
+
+  final uri = Uri.tryParse(url.trim());
+
+  if (uri == null || !(uri.isAbsolute && (uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https')))) {
+    debugPrint('Invalid URL: $url');
+    return;
   }
+
+  if (await canLaunchUrl(uri)) {
+    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  } else {
+    debugPrint('Could not launch: $url');
+  }
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +212,7 @@ class CodingProfiles extends StatelessWidget {
             ),
             SizedBox(width: 8),
             Text(
-              title,
+              url,
               style: theme.textTheme.labelMedium!
                   .copyWith(color: colorScheme.onSurface),
             ),

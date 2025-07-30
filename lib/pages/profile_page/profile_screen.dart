@@ -293,7 +293,7 @@ Widget _profileCard(
                             child: CircleAvatar(
                               radius: 35,
                               backgroundImage:
-                                  user.imgUrl.isNotEmpty
+                                  user.profileImgUrl.isNotEmpty
                                       ? FileImage(profileImg!)
                                       : NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s",)
                                           as ImageProvider,
@@ -422,6 +422,7 @@ Widget _profileCard(
                           svgUrl: "assets/profile_page_icons/settings.svg",
                           theme: theme,
                           colorScheme: colorScheme,
+                          user: user,
                         ),
                         SettingBtn(
                           svgUrl:
@@ -429,6 +430,7 @@ Widget _profileCard(
                           isGradient: true,
                           theme: theme,
                           colorScheme: colorScheme,
+                          user: user,
                         ),
                       ],
                     ),
@@ -444,7 +446,7 @@ Widget _profileCard(
 }
 
 String captialize(String s){
-  return s[0].toUpperCase() + s.substring(1);
+  return s[0].toUpperCase() + s.substring(1).toLowerCase();
 }
 
 Widget _buildPointsGrid(

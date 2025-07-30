@@ -236,7 +236,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                 .collection('user')
                                 .doc(uid)
                                 .set({
-                                  "imgUrl":"", 
+                                  "uid":uid,
+                                  "profileImgUrl":"", 
+                                  "bannerImgUrl":"",
                                   "name":"${firstNameCtrl.text.trim()} ${lastNameCtrl.text.trim()}",
                                   "address": locationCtrl.text.trim(),
                                   "jobTitle": jobTitleCtrl.text.trim(),

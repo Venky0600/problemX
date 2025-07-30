@@ -436,7 +436,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                 child: ListTile(
                   leading: CircleAvatar(
                     radius: 20,
-                    backgroundImage: user.imgUrl.isEmpty? NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s") :NetworkImage(user.imgUrl),
+                    backgroundImage: user.profileImgUrl.isEmpty? NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s") :NetworkImage(user.profileImgUrl),
                   ),
                   title: Text(
                     user.name.length <= 15 ?
