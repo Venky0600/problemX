@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 
 
 class Settings extends StatelessWidget {
@@ -13,7 +15,11 @@ class Settings extends StatelessWidget {
       body: Column(
         children: [
           ListTile(
-            onTap: (){},
+            onTap: (){
+              
+              FirebaseAuth.instance.signOut();
+              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context)=>LoginScreen()));
+            },
             leading: Icon(Icons.logout, color:Theme.of(context).colorScheme.onSurface ,),
             title: Text("Logout"),
           ),

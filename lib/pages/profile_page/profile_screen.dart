@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:buttons_tabbar/buttons_tabbar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:problemx/models/profile_models/posts_model.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
@@ -14,14 +17,16 @@ import 'package:problemx/widgets/profile_page_widgets/setting_btn.dart';
 import 'package:problemx/widgets/profile_page_widgets/skill_widgets/skill_widget.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 // setState(() {
 //   _userFuture = fetchCurrentUserModel();
 // });
 
 class ProfileScreen extends StatefulWidget {
-  
-   const ProfileScreen({super.key});
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -29,56 +34,161 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with TickerProviderStateMixin {
+  Future<UserModel?> fetchCurrentUserModel() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return null;
+
+    final doc =
+        await FirebaseFirestore.instance.collection('user').doc(user.uid).get();
+    if (!doc.exists) return null;
+
+    return UserModel.fromMap(doc.data()!);
+  }
+
   File? _bannerImg;
   File? _profileImg;
+  String? profileImgUrl;
+  String? bannerImgUrl;
+  bool _isUploading = false;
 
-  
-  Future<UserModel?> fetchCurrentUserModel() async {
-  final user = FirebaseAuth.instance.currentUser;
-   if (user == null) return null;
+  Future<File?> compressImage(File file) async {
+    final dir = await getTemporaryDirectory();
+    final targetPath = p.join(dir.absolute.path, 'temp.jpg');
 
-  final doc = await FirebaseFirestore.instance.collection('user').doc(user.uid).get();
-   if (!doc.exists) return null;
+    var result = await FlutterImageCompress.compressAndGetFile(
+      file.absolute.path,
+      targetPath,
+      quality: 70,
+    );
 
-  return UserModel.fromMap(doc.data()!);
-}
-  
+    return result != null ? File(result.path) : null;
+  }
 
-  Future<void> _banner() async {
+  Future<String?> uploadCloudinary(File imageFile) async {
+    String cloudName = 'dlwxxqsgg';
+    String uploadPreset = 'testing';
+
+    final url = Uri.parse(
+      'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
+    );
+
+    final request =
+        http.MultipartRequest('POST', url)
+          ..fields['upload_preset'] = uploadPreset
+          ..files.add(
+            await http.MultipartFile.fromPath('file', imageFile.path),
+          );
+
+    final response = await request.send();
+    final resData = await response.stream.bytesToString();
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(resData);
+      return data['secure_url'];
+    } else {
+      debugPrint("Upload failed: $resData");
+      return null;
+    }
+  }
+
+  Future<void> _profieImgPicker() async {
     final pickedFile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
     );
-    if (!mounted) return; 
+
     if (pickedFile != null) {
+      File original = File(pickedFile.path);
+
+      // Compress
+      File? compressed = await compressImage(original);
+      if (compressed == null) {
+        debugPrint("Compression failed");
+        return;
+      }
+
       setState(() {
-        _bannerImg = File(pickedFile.path);
+        _profileImg = compressed;
+        _isUploading = true;
+      });
+
+      final imageUrl = await uploadCloudinary(_profileImg!);
+
+      if (imageUrl != null) {
+        final uid = FirebaseAuth.instance.currentUser!.uid;
+        await FirebaseFirestore.instance.collection('user').doc(uid).update({
+          'profileImgUrl': imageUrl,
+        });
+        setState(() {
+          _userFuture = fetchCurrentUserModel();
+        });
+
+        setState(() {
+          profileImgUrl = imageUrl;
+          _isUploading = false;
+        });
+        debugPrint("Image uploaded: $imageUrl");
+      }
+
+      setState(() {
+        _isUploading = false;
       });
     }
   }
 
-  Future<void> _profile() async {
+  Future<void> _bannerImgPicker() async {
     final pickedFile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
     );
-    if (!mounted) return; 
+
     if (pickedFile != null) {
+      File original = File(pickedFile.path);
+
+      // Compress
+      File? compressed = await compressImage(original);
+      if (compressed == null) {
+        debugPrint("Compression failed");
+        return;
+      }
+
       setState(() {
-        _profileImg = File(pickedFile.path);
+        _bannerImg = compressed;
+        _isUploading = true;
+      });
+
+      final imageUrl = await uploadCloudinary(_bannerImg!);
+
+      if (imageUrl != null) {
+        final uid = FirebaseAuth.instance.currentUser!.uid;
+        await FirebaseFirestore.instance.collection('user').doc(uid).update({
+          'bannerImgUrl': imageUrl,
+        });
+        setState(() {
+          _userFuture = fetchCurrentUserModel();
+        });
+
+        setState(() {
+          bannerImgUrl = imageUrl;
+          _isUploading = false;
+        });
+        debugPrint("Image uploaded: $imageUrl");
+      }
+
+      setState(() {
+        _isUploading = false;
       });
     }
   }
 
   bool isVerified = true;
   late final TabController _ctrl;
-   int _index = 0;
+  int _index = 0;
   @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
-void dispose() {
-  _ctrl.dispose();
-  super.dispose();
-}
- 
-late Future<UserModel?> _userFuture;
+  late Future<UserModel?> _userFuture;
   @override
   void initState() {
     super.initState();
@@ -96,78 +206,77 @@ late Future<UserModel?> _userFuture;
 
   @override
   Widget build(BuildContext context) {
-  
     ThemeData theme = Theme.of(context);
     ColorScheme colorScheme = theme.colorScheme;
 
     return FutureBuilder<UserModel?>(
       future: _userFuture,
-      builder: (context, snapshot){
-        if(snapshot.connectionState == ConnectionState.waiting){
-          return Center(child: CircularProgressIndicator(),);
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Center(child: CircularProgressIndicator());
         }
-         if (snapshot.hasError) {
-      return Center(child: Text("Something went wrong: ${snapshot.error}"));
-    }
-        if(!snapshot.hasData || snapshot.data == null){
-          return Center(child: Text("User data not found"),);
+        if (snapshot.hasError) {
+          return Center(child: Text("Something went wrong: ${snapshot.error}"));
+        }
+        if (!snapshot.hasData || snapshot.data == null) {
+          return Center(child: Text("User data not found"));
         }
         final user = snapshot.data!;
         final List<Widget> pages = [
-      PostPageWidget(user: user),
-      SkillWidget(),
-      OverviewWidget(user: user),
-      CodingProfiles(user: user),
-    ];
-      
-      return Scaffold(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        body: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              //Profile Card
-              _profileCard(
-                context,
-                user,
-                isVerified,
-                _banner,
-                _profile,
-                _bannerImg,
-                _profileImg,
-                theme,
-                colorScheme,
-              ),
-      
-              //points and acheivements details
-              Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: _buildPointsGrid(
-                  user.points,
-                  user.level,
-                  user.acheivements,
-                  user.collabrations,
+          PostPageWidget(user: user),
+          SkillWidget(),
+          OverviewWidget(user: user),
+          CodingProfiles(user: user),
+        ];
+
+        return Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          body: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                //Profile Card
+                _profileCard(
+                  context,
                   user,
+                  isVerified,
+                  _profieImgPicker,
+                  _bannerImgPicker,
+                  theme,
+                  colorScheme,
+                  _isUploading
                 ),
-              ),
-      
-              const SizedBox(height: 12),
-              //tab bar
-              _buildTabBar(
-                _ctrl,
-                _index,
-                _updateTab,
-                context,
-                theme,
-                colorScheme,
-              ),
-      
-              IndexedStack(index: _index, children: pages),
-            ],
+
+                //points and acheivements details
+                Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: _buildPointsGrid(
+                    user.points,
+                    user.level,
+                    user.acheivements,
+                    user.collabrations,
+                    user,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+                //tab bar
+                _buildTabBar(
+                  _ctrl,
+                  _index,
+                  _updateTab,
+                  context,
+                  theme,
+                  colorScheme,
+                ),
+
+                IndexedStack(index: _index, children: pages),
+              ],
+            ),
           ),
-        ),
-      );
-  });
+        );
+      },
+    );
   }
 }
 
@@ -175,12 +284,11 @@ Widget _profileCard(
   BuildContext context,
   UserModel user,
   bool isVerified,
-  VoidCallback bannerImgPicker,
   VoidCallback profileImgPiker,
-  File? bannerImg,
-  File? profileImg,
+  VoidCallback bannerImgPicker,
   ThemeData theme,
   ColorScheme colorScheme,
+  bool isLoading
 ) {
   return Column(
     children: [
@@ -207,14 +315,14 @@ Widget _profileCard(
 
               decoration: BoxDecoration(
                 image:
-                    bannerImg != null
+                    user.bannerImgUrl.isNotEmpty
                         ? DecorationImage(
-                          image: FileImage(bannerImg),
+                          image: NetworkImage(user.bannerImgUrl),
                           fit: BoxFit.cover,
                         )
                         : null,
                 gradient:
-                    bannerImg == null
+                    user.bannerImgUrl.isEmpty
                         ? LinearGradient(
                           colors: [
                             theme.colorScheme.primary,
@@ -280,7 +388,14 @@ Widget _profileCard(
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         image: DecorationImage(
-                                          image: profileImg != null ? FileImage(profileImg) : NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr3jhpAFYpzxx39DRuXIYxNPXc0zI5F6IiMQ&s"),
+                                          image:
+                                              user.profileImgUrl.isNotEmpty
+                                                  ? NetworkImage(
+                                                    user.profileImgUrl,
+                                                  )
+                                                  : NetworkImage(
+                                                    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr3jhpAFYpzxx39DRuXIYxNPXc0zI5F6IiMQ&s",
+                                                  ),
                                           fit: BoxFit.cover,
                                         ),
                                       ),
@@ -294,8 +409,10 @@ Widget _profileCard(
                               radius: 35,
                               backgroundImage:
                                   user.profileImgUrl.isNotEmpty
-                                      ? FileImage(profileImg!)
-                                      : NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s",)
+                                      ? NetworkImage(user.profileImgUrl)
+                                      : NetworkImage(
+                                            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s",
+                                          )
                                           as ImageProvider,
                             ),
                           ),
@@ -366,7 +483,8 @@ Widget _profileCard(
                   Text(
                     captialize(user.name),
                     style: theme.textTheme.headlineLarge?.copyWith(
-                      color: colorScheme.onSurface, fontSize: 18
+                      color: colorScheme.onSurface,
+                      fontSize: 18,
                     ),
                   ),
                   SizedBox(width: 8),
@@ -445,7 +563,7 @@ Widget _profileCard(
   );
 }
 
-String captialize(String s){
+String captialize(String s) {
   return s[0].toUpperCase() + s.substring(1).toLowerCase();
 }
 
