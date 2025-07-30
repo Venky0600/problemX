@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:buttons_tabbar/buttons_tabbar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -20,10 +19,6 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-// setState(() {
-//   _userFuture = fetchCurrentUserModel();
-// });
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -244,19 +239,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                   _bannerImgPicker,
                   theme,
                   colorScheme,
-                  _isUploading
+                  _isUploading,
                 ),
 
                 //points and acheivements details
                 Padding(
                   padding: const EdgeInsets.all(12.0),
-                  child: _buildPointsGrid(
-                    user.points,
-                    user.level,
-                    user.acheivements,
-                    user.collabrations,
-                    user,
-                  ),
+                  child: _buildPointsGrid(user),
                 ),
 
                 const SizedBox(height: 12),
@@ -288,7 +277,7 @@ Widget _profileCard(
   VoidCallback bannerImgPicker,
   ThemeData theme,
   ColorScheme colorScheme,
-  bool isLoading
+  bool isLoading,
 ) {
   return Column(
     children: [
@@ -474,7 +463,7 @@ Widget _profileCard(
           children: [
             //name and badge
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(12.0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.start,
@@ -527,7 +516,7 @@ Widget _profileCard(
                     child: DetailsWidget(
                       icon: Icons.location_on_outlined,
                       text: captialize(user.address),
-                      iconColor: colorScheme.onSurface.withOpacity(0.6),
+                      iconColor: colorScheme.onSurface,
                     ),
                   ),
 
@@ -567,13 +556,7 @@ String captialize(String s) {
   return s[0].toUpperCase() + s.substring(1).toLowerCase();
 }
 
-Widget _buildPointsGrid(
-  int points,
-  int level,
-  int achievements,
-  int collaborators,
-  UserModel user,
-) {
+Widget _buildPointsGrid(UserModel user) {
   return GridView.count(
     shrinkWrap: true,
     padding: EdgeInsets.zero,
@@ -585,7 +568,7 @@ Widget _buildPointsGrid(
 
     children: [
       PointsWidget(
-        points: collaborators,
+        points: user.collabrations,
         category: "Collabrations",
         color: Colors.deepOrangeAccent,
       ),
@@ -595,7 +578,7 @@ Widget _buildPointsGrid(
         color: const Color.fromARGB(173, 41, 73, 255),
       ),
       PointsWidget(
-        points: points,
+        points: user.points,
         category: "Total Points",
         color: const Color.fromARGB(255, 29, 124, 202),
         isPoints: true,
@@ -606,12 +589,12 @@ Widget _buildPointsGrid(
         color: const Color.fromARGB(255, 95, 156, 97),
       ),
       PointsWidget(
-        points: achievements,
+        points: user.acheivements,
         category: "Achievements",
         color: const Color.fromARGB(255, 175, 46, 198),
       ),
       PointsWidget(
-        points: points,
+        points: user.points,
         category: "Rewards",
         color: Colors.white,
         isReward: true,
