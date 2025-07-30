@@ -45,6 +45,7 @@ class _OverviewWidgetState extends State<OverviewWidget> {
             children: [
               SvgPicture.asset(
                 'assets/profile_page_icons/star-svgrepo-com.svg',
+                colorFilter: ColorFilter.mode(Theme.of(context).colorScheme.onSurface, BlendMode.srcIn),
                 width: 30,
                 height: 30,
               ),

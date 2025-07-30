@@ -20,8 +20,6 @@ class _PostPageWidgetState extends State<PostPageWidget> {
   File? _imageFile;
   bool isCollab = false;
 
-  
-
   final TextEditingController _problemStatementCtrl = TextEditingController();
   final TextEditingController _scenarioCtrl = TextEditingController();
   final TextEditingController _descriptionCtrl = TextEditingController();
@@ -44,11 +42,11 @@ class _PostPageWidgetState extends State<PostPageWidget> {
     _tagsCtrl.clear();
     _imageFile = null;
     isCollab = false;
-
   }
-  String captialize(String s){
-  return s[0].toUpperCase() + s.substring(1);
-}
+
+  String captialize(String s) {
+    return s[0].toUpperCase() + s.substring(1).toLowerCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +251,8 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                                         _scenarioCtrl.text
                                                             .trim();
                                                     String description =
-                                                        _descriptionCtrl.text.trim();
+                                                        _descriptionCtrl.text
+                                                            .trim();
                                                     String category =
                                                         _categoryCtrl.text
                                                             .trim();
@@ -310,9 +309,11 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                                       );
                                                       Navigator.pop(context);
                                                       _resetForm();
-                                                      Provider.of<UserProvider>(context, listen: false).addPoints(10);
+                                                      Provider.of<UserProvider>(
+                                                        context,
+                                                        listen: false,
+                                                      ).addPoints(10);
                                                       //debugPrint(widget.user.points.toString());
-                                                      
                                                     });
                                                   },
                                                   child: Text(
@@ -391,7 +392,14 @@ class _PostPageWidgetState extends State<PostPageWidget> {
         //posts
         Visibility(
           visible: posts.isNotEmpty,
-          replacement: Center(child: Text("No posts yet", style: Theme.of(context).textTheme.headlineLarge!.copyWith(color: Theme.of(context).colorScheme.onSurface ),)),
+          replacement: Center(
+            child: Text(
+              "No posts yet",
+              style: Theme.of(context).textTheme.headlineLarge!.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
           child: ListView.builder(
             shrinkWrap: true,
             physics: NeverScrollableScrollPhysics(),
@@ -406,14 +414,13 @@ class _PostPageWidgetState extends State<PostPageWidget> {
     );
   }
 
-//timeStamp function
+  //timeStamp function
   String _timeStamp(DateTime timeStamp) {
-     final now = DateTime.now();
-  final difference = now.difference(timeStamp);
+    final now = DateTime.now();
+    final difference = now.difference(timeStamp);
     if (difference.inMinutes < 60) {
-        return "${difference.inMinutes} min ago";
-    }
-    else if (difference.inHours <24) {
+      return "${difference.inMinutes} min ago";
+    } else if (difference.inHours < 24) {
       return "${difference.inHours} hrs ago";
     }
     return "${difference.inDays} days ago";
@@ -436,33 +443,44 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                 child: ListTile(
                   leading: CircleAvatar(
                     radius: 20,
-                    backgroundImage: user.profileImgUrl.isEmpty? NetworkImage("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s") :NetworkImage(user.profileImgUrl),
+                    backgroundImage:
+                        user.profileImgUrl.isEmpty
+                            ? NetworkImage(
+                              "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSufblmwbitnOroirqrgZmvravDqs-iGCwjbQ&s",
+                            )
+                            : NetworkImage(user.profileImgUrl),
                   ),
                   title: Text(
-                    user.name.length <= 15 ?
-                    user.name : user.name.trim().split(" ").first,
-                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(fontSize: 16),
+                    user.name.length <= 15
+                        ? captialize(user.name)
+                        : captialize(user.name.trim().split(" ").first),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineMedium!.copyWith(fontSize: 16),
                   ),
                   subtitle: Text(
                     "• ${_timeStamp(post.timeStamp)}",
-                    style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   trailing: Container(
-                    padding: EdgeInsets.all(4),
+                    padding: EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.lightBlue.shade100,
+                      color: Theme.of(context).colorScheme.primary.withAlpha(25),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       post.topic,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                     ),
                   ),
                 ),
               ),
+              //more button for delete and post
               IconButton(
                 onPressed: () {},
                 icon: Icon(Icons.more_vert, size: 16),
@@ -477,21 +495,27 @@ class _PostPageWidgetState extends State<PostPageWidget> {
               children: [
                 Text(
                   post.problemStatement,
-                  style: Theme.of(context).textTheme.headlineSmall!.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                  style: Theme.of(context).textTheme.headlineSmall!.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 if (post.scenario.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.all(8.0),
                     child: Text(
                       post.scenario,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Text(
                     post.description,
-                    style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                    style: Theme.of(context).textTheme.labelSmall!.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 if (post.imgUrl.isNotEmpty)
@@ -537,81 +561,46 @@ class _PostPageWidgetState extends State<PostPageWidget> {
           Divider(color: Colors.grey.shade300, indent: 8, endIndent: 8),
 
           ListTile(
-            title: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  Visibility(
-                    visible: false,
-                    replacement: SvgPicture.asset(
-                      "assets/profile_page_icons/like.svg",
-                      width: 25,
-                      colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
-                    ),
-                    child: SvgPicture.asset(
-                      "assets/profile_page_icons/liked.svg",
-                      width: 25,
-                      colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Text(post.likeCount.toString()),
-                  SizedBox(width: 12),
-                  SvgPicture.asset(
-                    "assets/profile_page_icons/comment.svg",
+            title: Row(
+              children: [
+                Visibility(
+                  visible: false,
+                  replacement: SvgPicture.asset(
+                    "assets/profile_page_icons/like.svg",
                     width: 25,
-                    colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
-                  ),
-                  SizedBox(width: 8),
-                  Text(post.commentCount.toString()),
-                  SizedBox(width: 12),
-                  SvgPicture.asset(
-                    "assets/profile_page_icons/share.svg",
-                    width: 32,
-                    colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
-                  ),
-                  SizedBox(width: 12),
-                  //collabrate button
-                  Visibility(
-                    visible: post.isCollab,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
-                      child: TextButton(
-                        onPressed: () {},
-                        child: Text(
-                          "Collabrate",
-                          style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                    colorFilter: ColorFilter.mode(
+                      Colors.grey,
+                      BlendMode.srcIn,
                     ),
                   ),
-                  //challenge button
-                  SizedBox(width: 12),
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    child: TextButton(
-                      onPressed: () {},
-                      child: Text(
-                        "Challenge",
-                        style: Theme.of(context).textTheme.labelSmall!.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          
-                        ),
-                      ),
+                  child: SvgPicture.asset(
+                    "assets/profile_page_icons/liked.svg",
+                    width: 25,
+                    colorFilter: ColorFilter.mode(
+                      Colors.grey,
+                      BlendMode.srcIn,
                     ),
                   ),
-                ],
-              ),
+                ),
+                SizedBox(width: 8),
+                Text(post.likeCount.toString()),
+                SizedBox(width: 12),
+                SvgPicture.asset(
+                  "assets/profile_page_icons/comment.svg",
+                  width: 25,
+                  colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
+                ),
+                SizedBox(width: 8),
+                Text(post.commentCount.toString()),
+                SizedBox(width: 12),
+                SvgPicture.asset(
+                  "assets/profile_page_icons/share.svg",
+                  width: 32,
+                  colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
+                ),
+                SizedBox(width: 12),
+            
+              ],
             ),
             trailing: SvgPicture.asset(
               "assets/profile_page_icons/save.svg",

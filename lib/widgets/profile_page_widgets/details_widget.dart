@@ -14,7 +14,7 @@ class DetailsWidget extends StatelessWidget{
       children: [
         Icon(icon, color: iconColor, ),
         SizedBox(width: 4,),
-        Text(text, style: Theme.of(context).textTheme.labelMedium,)
+        Text(text, style: Theme.of(context).textTheme.labelLarge!.copyWith(color: Theme.of(context).colorScheme.onSurface),)
       ],
     );
     

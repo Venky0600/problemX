@@ -21,19 +21,40 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addPoints(int val) {
-    _user!.addPoints(val);
+void addPoints(int val) {
+  if (_user == null) return;
+
+  _user!.points += val;
+  _user!.level = _calculateLevel(_user!.points * 4);
+
+  FirebaseFirestore.instance.collection('user').doc(_user!.uid).update({
+    "points": _user!.points,
+    "level": _user!.level,
+  });
+
+  notifyListeners();
+}
+
+void claimBadge(String title, int pts) {
+  if (_user == null) return;
+
+
+  if (!_user!.claimedBadges.contains(title)) {
+    _user!.claimedBadges.add(title);
+
+    _user!.points += pts;
     _user!.level = _calculateLevel(_user!.points * 4);
+
+    FirebaseFirestore.instance.collection('user').doc(_user!.uid).update({
+      "claimedBadges": _user!.claimedBadges,
+      "points": _user!.points,
+      "level": _user!.level,
+    });
+
     notifyListeners();
   }
+}
 
-  void claimBadge(String title, int pts) {
-    if (!_user!.claimedBadges.contains(title)) {
-      _user!.claimedBadges.add(title);
-      addPoints(pts);
-      notifyListeners();
-    }
-  }
 
   Future<void> syncUserDataToFirestore() async {
     final uid = _user!.uid;
@@ -45,20 +66,20 @@ class UserProvider extends ChangeNotifier {
 
   int _xpRequiredForLevel(int level) {
     switch (level) {
-      case 0: return 1000;
-      case 1: return 2000;
-      case 2: return 6000;
-      case 3: return 8000;
+      case 0: return 200;
+      case 1: return 500;
+      case 2: return 2000;
+      case 3: return 5000;
       case 4: return 10000;
       default: return 20000;
     }
   }
 
   int _calculateLevel(int xp) {
-    if (xp < 1000) return 0;
-    if (xp < 2000) return 1;
-    if (xp < 6000) return 2;
-    if (xp < 8000) return 3;
+    if (xp < 200) return 0;
+    if (xp < 500) return 1;
+    if (xp < 2000) return 2;
+    if (xp < 5000) return 3;
     if (xp < 10000) return 4;
     return 5;
   }

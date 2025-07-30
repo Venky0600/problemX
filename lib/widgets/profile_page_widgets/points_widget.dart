@@ -95,7 +95,7 @@ class PointsWidget extends StatelessWidget {
                     ),
           ),
 
-          Text(category, style: Theme.of(context).textTheme.labelSmall),
+          Text(category, style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Theme.of(context).colorScheme.onSurface)),
         ],
       ),
     );

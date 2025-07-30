@@ -50,7 +50,6 @@ class _SkillWidgetState extends State<SkillWidget> {
                   ),
                   title: Text("Skills & Expertise"),
                   trailing: Container(
-                    padding: EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       boxShadow: [
                         BoxShadow(
@@ -69,7 +68,7 @@ class _SkillWidgetState extends State<SkillWidget> {
                       },
                       label: Text(
                         "Add Skill",
-                        style: theme.textTheme.labelSmall,
+                        style: theme.textTheme.labelSmall!.copyWith(color: colorScheme.onSurface),
                       ),
                       icon: Icon(Icons.add, color: colorScheme.onSurface),
                     ),
@@ -80,6 +79,12 @@ class _SkillWidgetState extends State<SkillWidget> {
           ),
           SizedBox(height: 20,),
           //skill cards generator
+          if(skills.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Text("Add your Skills", style: theme.textTheme.headlineMedium!.copyWith(color: colorScheme.onSurface),),
+            ),
+          if(skills.isNotEmpty)
           ...List.generate(skills.length, (i) {
             SkillsModel skill = skills[i];
             return _skillCardBuilder(skill, theme, colorScheme);
@@ -226,7 +231,7 @@ class _SkillWidgetState extends State<SkillWidget> {
 Widget _skillCardBuilder(SkillsModel skill, ThemeData theme, ColorScheme colorScheme){
   return Container(
               padding: EdgeInsets.all(4),
-              margin: EdgeInsets.only(bottom: 12),
+              margin: EdgeInsets.only(bottom: 16),
               width: MediaQuery.sizeOf(context).width * 0.8,
               decoration: BoxDecoration(
                 color: theme.scaffoldBackgroundColor,
@@ -247,19 +252,19 @@ Widget _skillCardBuilder(SkillsModel skill, ThemeData theme, ColorScheme colorSc
                     trailing: Chip(
                       side: BorderSide(style: BorderStyle.none),
                       backgroundColor: colorScheme.primary.withOpacity(0.1),
-                      label: Text(skill.category, style: theme.textTheme.labelSmall,)),
+                      label: Text(skill.category, style: theme.textTheme.labelSmall!.copyWith(color: colorScheme.onSurface.withAlpha(200)),)),
                   ),
                   SizedBox(height: 12,),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text("Proficiency", style: theme.textTheme.labelMedium,),
+                    child: Text("Proficiency", style: theme.textTheme.labelMedium!.copyWith(color: colorScheme.onSurface),),
                   ),
                  Padding(
                    padding: const EdgeInsets.symmetric(horizontal: 12),
                    child: LinearPercentIndicator(
                     lineHeight: 8,
                     barRadius: Radius.circular(12),
-                    trailing: Text("${skill.proficiency}%", style: theme.textTheme.labelSmall,),
+                    trailing: Text("${skill.proficiency}%", style: theme.textTheme.labelSmall!.copyWith(color: colorScheme.onSurface),),
                     progressColor: colorScheme.onSurface,
                     percent: skill.proficiency/100,
                    ),
