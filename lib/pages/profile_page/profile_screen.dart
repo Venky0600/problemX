@@ -300,14 +300,14 @@ Widget _profileCard(
           children: [
             Container(
               width: double.infinity,
-              height: 150,
-
+              height: 105,
               decoration: BoxDecoration(
+                borderRadius: BorderRadius.only(bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
                 image:
                     user.bannerImgUrl.isNotEmpty
                         ? DecorationImage(
                           image: NetworkImage(user.bannerImgUrl),
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                         )
                         : null,
                 gradient:
@@ -326,19 +326,18 @@ Widget _profileCard(
                 clipBehavior: Clip.none,
                 children: [
                   Positioned(
-                    top: 10,
+                    bottom: 10,
                     right: 10,
                     child: GestureDetector(
                       child: Container(
-                        padding: EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.black12,
+                          color: Colors.black12.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
                               color: theme.shadowColor.withOpacity(0.1),
-                              blurRadius: 4,
-                              spreadRadius: 2,
+                              blurRadius: 2,
+                              spreadRadius: 1,
                             ),
                           ],
                         ),
