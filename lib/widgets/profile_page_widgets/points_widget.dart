@@ -69,23 +69,7 @@ class PointsWidget extends StatelessWidget {
               ),
             ),
             child:
-                isPoints
-                    ? Consumer<UserProvider>(
-                      builder: (context, provider, child) {
-                        if(!provider.isInitialized){
-                          return CircularProgressIndicator();
-                        }
-                        return Text(
-                          "${provider.user.points}",
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        );
-                      },
-                    )
-                    : Text(
+                 Text(
                       points.toString(),
                       style: TextStyle(
                         color: color,
