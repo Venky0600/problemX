@@ -13,6 +13,8 @@ class PostsModel {
   final DateTime timeStamp;
   final List<String>? tags;
   final bool isCollab;
+  Set<String>? likedBy;
+
    int dislikeCount;
    int likeCount;
    int commentCount;
@@ -29,12 +31,14 @@ class PostsModel {
     required this.imgUrl,
     required this.timeStamp,
      required this.isCollab,
+     
     this.tags,
     this.likeCount = 0,
     this.dislikeCount = 0,
     this.commentCount = 0,
     this.challengeCount = 0,
-    this.collabrationsCount = 0
+    this.collabrationsCount = 0,
+
   });
 
   Map<String, dynamic> toMap(){

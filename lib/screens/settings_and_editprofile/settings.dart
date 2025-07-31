@@ -24,7 +24,18 @@ class Settings extends StatelessWidget {
             title: Text("Logout"),
           ),
            ListTile(
-            onTap: (){},
+            onTap: (){
+              showDialog(context: context, builder: (context){
+                return Dialog(
+                  child: Column(
+                    children: [
+                      Center(child: Text("under Construction"),),
+                      ElevatedButton(onPressed: (){Navigator.pop(context);}, child: Text("Ok"))
+                    ],
+                  ),
+                );
+              });
+            },
             leading: Icon(Icons.delete, color:Theme.of(context).colorScheme.onSurface ,),
             title: Text("Delete Account"),
           ),

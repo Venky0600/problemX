@@ -21,6 +21,7 @@ class UserModel {
    int collabrations;
    int acheivements;
    int posts;
+  List<String> likedPostIds;
 
   UserModel({
     required this.uid,
@@ -44,6 +45,7 @@ class UserModel {
     this.collabrations = 0,
     this.acheivements = 0,
     this.posts = 0,
+    this.likedPostIds = const [],
     required this.claimedBadges,
     
   });
@@ -70,6 +72,7 @@ class UserModel {
     points: map['points'] ?? 2000,
     collabrations: map['collabrations'] ?? 0,
     acheivements: map['acheivements'] ?? 0,
+    likedPostIds: List<String>.from(map['likedPostIds'] ?? []),
     claimedBadges: List<String>.from(map['claimedBadges'] ?? []),
   );
 }
@@ -97,6 +100,7 @@ Map<String, dynamic> toMap() {
     'collabrations': collabrations,
     'acheivements': acheivements,
     'claimedBadges': claimedBadges,
+    'likedPostIds': likedPostIds,
   };
 }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -24,36 +25,37 @@ class PostPageWidget extends StatefulWidget {
 }
 
 class _PostPageWidgetState extends State<PostPageWidget> {
-   List<PostsModel> posts = [];
+  List<PostsModel> posts = [];
+  bool selectedChallenges = false;
+  bool selectedCollabrations = false;
 
-   @override
-   void initState(){
+  @override
+  void initState() {
     super.initState();
     fetchPosts();
-   }
-  
-Future<void> fetchPosts() async {
-  try {
-    print("Fetching posts for UID: ${widget.user.uid}");
-    final snapshot = await FirebaseFirestore.instance
-        .collection('posts')
-        .where('userId', isEqualTo: widget.user.uid)
-        // .orderBy('timeStamp', descending: true)
-        .get();
-
-    debugPrint("Found ${snapshot.docs.length} posts");
-
-    setState(() {
-      posts = snapshot.docs
-          .map((doc) => PostsModel.fromMap(doc.data()))
-          .toList();
-    });
-  } catch (e) {
-    debugPrint("Error fetching posts: $e");
   }
-}
 
-   
+  Future<void> fetchPosts() async {
+    try {
+      print("Fetching posts for UID: ${widget.user.uid}");
+      final snapshot =
+          await FirebaseFirestore.instance
+              .collection('posts')
+              .where('userId', isEqualTo: widget.user.uid)
+              // .orderBy('timeStamp', descending: true)
+              .get();
+
+      debugPrint("Found ${snapshot.docs.length} posts");
+
+      setState(() {
+        posts =
+            snapshot.docs.map((doc) => PostsModel.fromMap(doc.data())).toList();
+      });
+    } catch (e) {
+      debugPrint("Error fetching posts: $e");
+    }
+  }
+
   File? _imageFile;
   String? imgUrl;
   bool isCollab = false;
@@ -118,87 +120,90 @@ Future<void> fetchPosts() async {
                 foregroundColor: WidgetStatePropertyAll(Colors.white),
               ),
               onPressed: () {
-
                 showDialog(
                   context: context,
                   builder: (context) {
                     return Dialog.fullscreen(
                       child: StatefulBuilder(
                         builder: (context, setStateDialog) {
+                          //to compress image filess
+                          Future<File?> compressImage(File file) async {
+                            final dir = await getTemporaryDirectory();
+                            final targetPath = p.join(
+                              dir.absolute.path,
+                              'temp.jpg',
+                            );
 
-                                          //to compress image filess
-                Future<File?> compressImage(File file) async {
-                  final dir = await getTemporaryDirectory();
-                  final targetPath = p.join(dir.absolute.path, 'temp.jpg');
+                            var result =
+                                await FlutterImageCompress.compressAndGetFile(
+                                  file.absolute.path,
+                                  targetPath,
+                                  quality: 70,
+                                );
 
-                  var result = await FlutterImageCompress.compressAndGetFile(
-                    file.absolute.path,
-                    targetPath,
-                    quality: 70,
-                  );
+                            return result != null ? File(result.path) : null;
+                          }
 
-                  return result != null ? File(result.path) : null;
-                }
+                          //uploads in cloudinary
+                          Future<String?> uploadCloudinary(
+                            File imageFile,
+                          ) async {
+                            String cloudName = 'dlwxxqsgg';
+                            String uploadPreset = 'testing';
 
-                //uploads in cloudinary
-                Future<String?> uploadCloudinary(File imageFile) async {
-                  String cloudName = 'dlwxxqsgg';
-                  String uploadPreset = 'testing';
+                            final url = Uri.parse(
+                              'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
+                            );
 
-                  final url = Uri.parse(
-                    'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
-                  );
+                            final request =
+                                http.MultipartRequest('POST', url)
+                                  ..fields['upload_preset'] = uploadPreset
+                                  ..files.add(
+                                    await http.MultipartFile.fromPath(
+                                      'file',
+                                      imageFile.path,
+                                    ),
+                                  );
 
-                  final request =
-                      http.MultipartRequest('POST', url)
-                        ..fields['upload_preset'] = uploadPreset
-                        ..files.add(
-                          await http.MultipartFile.fromPath(
-                            'file',
-                            imageFile.path,
-                          ),
-                        );
+                            final response = await request.send();
+                            final resData =
+                                await response.stream.bytesToString();
 
-                  final response = await request.send();
-                  final resData = await response.stream.bytesToString();
+                            if (response.statusCode == 200) {
+                              final data = jsonDecode(resData);
+                              return data['secure_url'];
+                            } else {
+                              debugPrint("Upload failed: $resData");
+                              return null;
+                            }
+                          }
 
-                  if (response.statusCode == 200) {
-                    final data = jsonDecode(resData);
-                    return data['secure_url'];
-                  } else {
-                    debugPrint("Upload failed: $resData");
-                    return null;
-                  }
-                }
-                
-                Future<void> pickImage() async {
-                  final pickedFile = await ImagePicker().pickImage(
-                    source: ImageSource.gallery,
-                  );
+                          Future<void> pickImage() async {
+                            final pickedFile = await ImagePicker().pickImage(
+                              source: ImageSource.gallery,
+                            );
 
-                  if (pickedFile == null) return;
+                            if (pickedFile == null) return;
 
-                  setStateDialog(() => _isUploadingImage = true);
+                            setStateDialog(() => _isUploadingImage = true);
 
-                  File original = File(pickedFile.path);
-                  File? compressed = await compressImage(original);
+                            File original = File(pickedFile.path);
+                            File? compressed = await compressImage(original);
 
-                  if (compressed == null) {
-                    debugPrint("Compression failed");
-                    setStateDialog(() => _isUploadingImage = false);
-                    return;
-                  }
+                            if (compressed == null) {
+                              debugPrint("Compression failed");
+                              setStateDialog(() => _isUploadingImage = false);
+                              return;
+                            }
 
-                  final imageUrl = await uploadCloudinary(compressed);
+                            final imageUrl = await uploadCloudinary(compressed);
 
-                  setStateDialog(() {
-                    _imageFile = compressed;
-                    imgUrl = imageUrl;
-                    _isUploadingImage = false;
-                  });
-                }
-
-
+                            setStateDialog(() {
+                              _imageFile = compressed;
+                              imgUrl = imageUrl;
+                              _isUploadingImage = false;
+                            });
+                          }
 
                           return SingleChildScrollView(
                             child: Column(
@@ -269,7 +274,10 @@ Future<void> fetchPosts() async {
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
-                                            child: Image.network(imgUrl!, fit: BoxFit.contain,),
+                                            child: Image.network(
+                                              imgUrl!,
+                                              fit: BoxFit.contain,
+                                            ),
                                           ),
                                         ),
                                     ],
@@ -425,12 +433,18 @@ Future<void> fetchPosts() async {
                                                         isCollab: collab,
                                                       );
 
-                                                     await FirebaseFirestore.instance.collection('posts').doc(postId).set(post.toMap());
-                                                    Provider.of<UserProvider>(context, listen: false).addPoints(20);
-                                                     Navigator.pop(context);
-                                                     Navigator.pop(context);
-                                                     _resetForm();
-                                                    
+                                                      await FirebaseFirestore
+                                                          .instance
+                                                          .collection('posts')
+                                                          .doc(postId)
+                                                          .set(post.toMap());
+                                                      Provider.of<UserProvider>(
+                                                        context,
+                                                        listen: false,
+                                                      ).addPoints(20);
+                                                      Navigator.pop(context);
+                                                      Navigator.pop(context);
+                                                      _resetForm();
                                                     } catch (e) {
                                                       Navigator.pop(context);
                                                       ScaffoldMessenger.of(
@@ -653,7 +667,7 @@ Future<void> fetchPosts() async {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(post.imgUrl, fit: BoxFit.cover,)
+                      child: Image.network(post.imgUrl, fit: BoxFit.cover),
                     ),
                   ),
               ],
@@ -686,39 +700,129 @@ Future<void> fetchPosts() async {
           Divider(color: Colors.grey.shade300, indent: 8, endIndent: 8),
 
           ListTile(
-            title: Row(
-              children: [
-                Visibility(
-                  visible: false,
-                  replacement: SvgPicture.asset(
-                    "assets/profile_page_icons/like.svg",
+            title: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Consumer<UserProvider>(
+                    builder: (context, userProvider, _){
+                      final isLiked = userProvider.user.likedPostIds.contains(post.postId);
+                      return GestureDetector(
+                      onTap: () async {
+                        final userProvider = Provider.of<UserProvider>(
+                          context,
+                          listen: false,
+                        );
+                        final currentUserId = userProvider.user.uid;
+                        final isLiked = userProvider.user.likedPostIds.contains(
+                          post.postId,
+                        );
+                    
+                        final postRef = FirebaseFirestore.instance
+                            .collection('posts')
+                            .doc(post.postId);
+                        final userRef = FirebaseFirestore.instance
+                            .collection('user')
+                            .doc(currentUserId);
+                    
+                        setState(() {
+                          post.likeCount += isLiked ? -1 : 1;
+                          userProvider.toggleLike(
+                            post.postId,
+                          ); 
+                        });
+                    
+                        await postRef.update({
+                          'likeCount':
+                              isLiked
+                                  ? FieldValue.increment(-1)
+                                  : FieldValue.increment(1),
+                          'likedBy':
+                              isLiked
+                                  ? FieldValue.arrayRemove([currentUserId])
+                                  : FieldValue.arrayUnion([currentUserId]),
+                        });
+                    
+                        await userRef.update({
+                          'likedPostIds':
+                              isLiked
+                                  ? FieldValue.arrayRemove([post.postId])
+                                  : FieldValue.arrayUnion([post.postId]),
+                        });
+                      },
+                      child: SvgPicture.asset(
+                        isLiked
+                            ? "assets/profile_page_icons/liked.svg"
+                            : "assets/profile_page_icons/like.svg",
+                        width: 25,
+                        colorFilter: ColorFilter.mode(
+                          isLiked
+                              ? Theme.of(context).colorScheme.secondary
+                              : Colors.grey,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                    );
+                    },
+                  ),
+
+                  SizedBox(width: 8),
+                  Text(post.likeCount.toString()),
+                  SizedBox(width: 12),
+                  SvgPicture.asset(
+                    "assets/profile_page_icons/comment.svg",
                     width: 25,
                     colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
                   ),
-                  child: SvgPicture.asset(
-                    "assets/profile_page_icons/liked.svg",
-                    width: 25,
+                  SizedBox(width: 8),
+                  Text(post.commentCount.toString()),
+                  SizedBox(width: 12),
+
+                  SvgPicture.asset(
+                    "assets/profile_page_icons/share.svg",
+                    width: 32,
                     colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
                   ),
-                ),
-                SizedBox(width: 8),
-                Text(post.likeCount.toString()),
-                SizedBox(width: 12),
-                SvgPicture.asset(
-                  "assets/profile_page_icons/comment.svg",
-                  width: 25,
-                  colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
-                ),
-                SizedBox(width: 8),
-                Text(post.commentCount.toString()),
-                SizedBox(width: 12),
-                SvgPicture.asset(
-                  "assets/profile_page_icons/share.svg",
-                  width: 32,
-                  colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
-                ),
-                SizedBox(width: 12),
-              ],
+                  SizedBox(width: 12),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        selectedChallenges = !selectedChallenges;
+                      });
+                    },
+                    child: Chip(
+                      side: BorderSide(style: BorderStyle.none),
+                      color: WidgetStatePropertyAll(Theme.of(context).colorScheme.primary.withOpacity(0.5)),
+                      label: Text(
+
+                        selectedChallenges
+                            ? post.challengeCount.toString() 
+                            : "Challenges",
+                      ),
+                    ),
+                  ),
+
+                  SizedBox(width: 12),
+
+                  if (!isCollab)
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          selectedCollabrations = !selectedCollabrations;
+                        });
+                      },
+                      child: Chip(
+                        side: BorderSide(style: BorderStyle.none),
+                      color: WidgetStatePropertyAll(Theme.of(context).colorScheme.secondary.withOpacity(0.5)),
+                        label: Text(
+                          selectedCollabrations
+                              ? post.collabrationsCount.toString()
+                              :  "Collabrations",
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             trailing: SvgPicture.asset(
               "assets/profile_page_icons/save.svg",

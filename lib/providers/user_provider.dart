@@ -21,6 +21,8 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  
+
 void addPoints(int val) {
   if (_user == null) return;
 
@@ -83,4 +85,15 @@ void claimBadge(String title, int pts) {
     if (xp < 10000) return 4;
     return 5;
   }
+
+   void toggleLike(String postId) {
+    if (_user!.likedPostIds.contains(postId)) {
+      _user!.likedPostIds.remove(postId);
+    } else {
+      _user!.likedPostIds.add(postId);
+    }
+    notifyListeners(); 
+  }
+
 }
+
