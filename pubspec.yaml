@@ -39,4 +39,5 @@ flutter:
   assets:
     - assets/profile_page_icons/
     - assets/login_screen_icons/google.svg
+    - assets/image1.png
   uses-material-design: true

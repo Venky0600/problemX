@@ -13,6 +13,7 @@ import 'package:problemx/screens/bottom_navigation_bar/bottom_nav_bar.dart';
 import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:problemx/pages/search_screen.dart';
 
 String key =
     "cloudinary://155528471387888:owbIHX2E99MFBQ8Ya903NGG-bls@dlwxxqsgg";
