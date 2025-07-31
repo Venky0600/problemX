@@ -73,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 children: [
                   Text(
-                    "Wecome Back",
+                    "Welcome Back",
                     style: theme.textTheme.headlineLarge!.copyWith(
                       color: colorScheme.onSurface,
                     ),
