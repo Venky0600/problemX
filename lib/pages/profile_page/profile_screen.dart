@@ -572,7 +572,7 @@ Widget _buildPointsGrid(UserModel user) {
         color: Colors.deepOrangeAccent,
       ),
       PointsWidget(
-        points: posts.length,
+        points: user.posts,
         category: "Posts",
         color: const Color.fromARGB(173, 41, 73, 255),
       ),

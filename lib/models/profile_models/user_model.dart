@@ -20,6 +20,7 @@ class UserModel {
    int points = 50;
    int collabrations;
    int acheivements;
+   int posts;
 
   UserModel({
     required this.uid,
@@ -42,6 +43,7 @@ class UserModel {
     this.points = 2000,
     this.collabrations = 0,
     this.acheivements = 0,
+    this.posts = 0,
     required this.claimedBadges,
     
   });

@@ -1,6 +1,10 @@
 
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class PostsModel {
+  final String userId;
+  final String postId;
  final String problemStatement;
   final String scenario;
   final String description;
@@ -9,11 +13,15 @@ class PostsModel {
   final DateTime timeStamp;
   final List<String>? tags;
   final bool isCollab;
-  final bool isLike;
-  final int likeCount;
-  final int commentCount;
+   int dislikeCount;
+   int likeCount;
+   int commentCount;
+   int challengeCount;
+   int collabrationsCount;
 
-  const PostsModel({
+  PostsModel({
+    required this.userId,
+    required this.postId,
     required this.topic,
     required this.problemStatement,
     required this.scenario,
@@ -22,86 +30,53 @@ class PostsModel {
     required this.timeStamp,
      required this.isCollab,
     this.tags,
-    this.isLike = false,
     this.likeCount = 0,
-    this.commentCount = 0
+    this.dislikeCount = 0,
+    this.commentCount = 0,
+    this.challengeCount = 0,
+    this.collabrationsCount = 0
   });
+
+  Map<String, dynamic> toMap(){
+    return {
+      'userId': userId,
+      'postId': postId,
+      'problemStatement': problemStatement,
+      'scenario': scenario,
+      'description': description,
+      'imgUrl': imgUrl,
+      'topic': topic,
+      'timeStamp': timeStamp,
+      'tags': tags,
+      'isCollab': isCollab,
+      'likeCount': likeCount,
+      'dislikeCount': dislikeCount,
+      'commentCount': commentCount,
+      'challengeCount': challengeCount,
+      'collabrationsCount': collabrationsCount,
+    };
+    
+  }
+
+  factory PostsModel.fromMap(Map<String, dynamic> map){
+    return PostsModel(
+      userId: map['userId'],
+      postId: map['postId'],
+      problemStatement: map['problemStatement'],
+      scenario: map['scenario'],
+      description: map['description'],
+      imgUrl: map['imgUrl'],
+      topic: map['topic'],
+      timeStamp: (map['timeStamp'] as Timestamp).toDate(),
+      tags: List<String>.from(map['tags'] ?? []),
+      isCollab: map['isCollab'],
+      likeCount: map['likeCount'] ?? 0,
+      dislikeCount: map['dislikeCount'] ?? 0,
+      commentCount: map['commentCount'] ?? 0,
+      challengeCount: map['challengeCount'] ?? 0,
+      collabrationsCount: map['collabrationsCount'] ?? 0,
+  );}
 }
 
- final List<PostsModel> posts = [
-  PostsModel(
-    topic: "Education",
-    problemStatement: "Reducing food waste in school cafeterias",
-    scenario: "Our school throws away 40% of prepared food daily while some students go hungry",
-    description: "We need a system to better match food production with student needs and redistribute excess food to those who need it.",
-    imgUrl: "", // Replace with actual image URL
-    timeStamp: DateTime.now().subtract(Duration(hours: 2)),
-    isCollab: true,
-    tags: ["nutrition", "sustainability", "education"],
-    isLike: true,
-    likeCount: 15,
-    commentCount: 8,
-  ),
-  PostsModel(
-    topic: "Technology",
-    problemStatement: "Improving accessibility in mobile apps",
-    scenario: "Many apps don't properly support screen readers and other accessibility tools",
-    description: "Looking for collaborators to create a set of Flutter widgets that enforce accessibility standards by default.",
-    imgUrl: "", // No image
-    timeStamp: DateTime.now().subtract(Duration(days: 1)),
-    isCollab: true,
-    tags: ["flutter", "accessibility", "UI/UX"],
-    likeCount: 32,
-    commentCount: 12,
-  ),
-  PostsModel(
-    topic: "Health Care",
-    problemStatement: "Remote patient monitoring for rural areas",
-    scenario: "Patients in remote locations struggle to get regular health checkups",
-    description: "Developing an IoT-based solution to monitor vital signs and alert doctors when intervention is needed.",
-    imgUrl: "", // Replace with actual image URL
-    timeStamp: DateTime.now().subtract(Duration(days: 3)),
-    isCollab: false,
-    tags: ["IoT", "telemedicine", "healthtech"],
-    likeCount: 45,
-    commentCount: 23,
-  ),
-  PostsModel(
-    topic: "Social Impact",
-    problemStatement: "Community garden vandalism",
-    scenario: "Our neighborhood garden has been vandalized three times this month",
-    description: "Looking for low-cost security solutions and community engagement strategies to protect our garden.",
-    imgUrl: "", // Replace with actual image URL
-    timeStamp: DateTime.now().subtract(Duration(days: 5)),
-    isCollab: true,
-    tags: ["community", "sustainability"],
-    isLike: true,
-    likeCount: 28,
-    commentCount: 14,
-  ),
-  PostsModel(
-    topic: "IOT",
-    problemStatement: "Smart parking system for campus",
-    scenario: "Students waste 15-20 minutes daily searching for parking spots",
-    description: "Proposing an IoT solution using sensors to show real-time parking availability on a mobile app.",
-    imgUrl: "", // No image
-    timeStamp: DateTime.now().subtract(Duration(days: 7)),
-    isCollab: false,
-    tags: ["IoT", "smart-city", "parking"],
-    likeCount: 19,
-    commentCount: 5,
-  ),
-  PostsModel(
-    topic: "Education",
-    problemStatement: "Digital divide in online learning",
-    scenario: "30% of students lack reliable internet access for remote classes",
-    description: "Exploring low-cost solutions to provide offline access to educational materials.",
-    imgUrl: "", // Replace with actual image URL
-    timeStamp: DateTime.now().subtract(Duration(days: 10)),
-    isCollab: true,
-    tags: ["education", "digital-divide", "offline-learning"],
-    isLike: true,
-    likeCount: 56,
-    commentCount: 31,
-  ),
-];
+
+

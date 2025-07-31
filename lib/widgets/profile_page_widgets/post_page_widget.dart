@@ -1,6 +1,13 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:problemx/models/profile_models/posts_model.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
 import 'package:problemx/providers/user_provider.dart';
@@ -17,8 +24,40 @@ class PostPageWidget extends StatefulWidget {
 }
 
 class _PostPageWidgetState extends State<PostPageWidget> {
+   List<PostsModel> posts = [];
+
+   @override
+   void initState(){
+    super.initState();
+    fetchPosts();
+   }
+  
+Future<void> fetchPosts() async {
+  try {
+    print("Fetching posts for UID: ${widget.user.uid}");
+    final snapshot = await FirebaseFirestore.instance
+        .collection('posts')
+        .where('userId', isEqualTo: widget.user.uid)
+        // .orderBy('timeStamp', descending: true)
+        .get();
+
+    debugPrint("Found ${snapshot.docs.length} posts");
+
+    setState(() {
+      posts = snapshot.docs
+          .map((doc) => PostsModel.fromMap(doc.data()))
+          .toList();
+    });
+  } catch (e) {
+    debugPrint("Error fetching posts: $e");
+  }
+}
+
+   
   File? _imageFile;
+  String? imgUrl;
   bool isCollab = false;
+  bool _isUploadingImage = false;
 
   final TextEditingController _problemStatementCtrl = TextEditingController();
   final TextEditingController _scenarioCtrl = TextEditingController();
@@ -79,26 +118,87 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                 foregroundColor: WidgetStatePropertyAll(Colors.white),
               ),
               onPressed: () {
+
                 showDialog(
                   context: context,
                   builder: (context) {
                     return Dialog.fullscreen(
                       child: StatefulBuilder(
                         builder: (context, setStateDialog) {
-                          Future<void> pickImage() async {
-                            final pickedFile = await ImagePicker().pickImage(
-                              source: ImageSource.gallery,
-                              maxHeight: 800,
-                              maxWidth: 400,
-                            );
 
-                            if (pickedFile != null) {
-                              setState(() {
-                                _imageFile = File(pickedFile.path);
-                              });
-                              setStateDialog(() {});
-                            }
-                          }
+                                          //to compress image filess
+                Future<File?> compressImage(File file) async {
+                  final dir = await getTemporaryDirectory();
+                  final targetPath = p.join(dir.absolute.path, 'temp.jpg');
+
+                  var result = await FlutterImageCompress.compressAndGetFile(
+                    file.absolute.path,
+                    targetPath,
+                    quality: 70,
+                  );
+
+                  return result != null ? File(result.path) : null;
+                }
+
+                //uploads in cloudinary
+                Future<String?> uploadCloudinary(File imageFile) async {
+                  String cloudName = 'dlwxxqsgg';
+                  String uploadPreset = 'testing';
+
+                  final url = Uri.parse(
+                    'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
+                  );
+
+                  final request =
+                      http.MultipartRequest('POST', url)
+                        ..fields['upload_preset'] = uploadPreset
+                        ..files.add(
+                          await http.MultipartFile.fromPath(
+                            'file',
+                            imageFile.path,
+                          ),
+                        );
+
+                  final response = await request.send();
+                  final resData = await response.stream.bytesToString();
+
+                  if (response.statusCode == 200) {
+                    final data = jsonDecode(resData);
+                    return data['secure_url'];
+                  } else {
+                    debugPrint("Upload failed: $resData");
+                    return null;
+                  }
+                }
+                
+                Future<void> pickImage() async {
+                  final pickedFile = await ImagePicker().pickImage(
+                    source: ImageSource.gallery,
+                  );
+
+                  if (pickedFile == null) return;
+
+                  setStateDialog(() => _isUploadingImage = true);
+
+                  File original = File(pickedFile.path);
+                  File? compressed = await compressImage(original);
+
+                  if (compressed == null) {
+                    debugPrint("Compression failed");
+                    setStateDialog(() => _isUploadingImage = false);
+                    return;
+                  }
+
+                  final imageUrl = await uploadCloudinary(compressed);
+
+                  setStateDialog(() {
+                    _imageFile = compressed;
+                    imgUrl = imageUrl;
+                    _isUploadingImage = false;
+                  });
+                }
+
+
 
                           return SingleChildScrollView(
                             child: Column(
@@ -153,7 +253,14 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                           style: theme.textTheme.bodyLarge,
                                         ),
                                       ),
-                                      if (_imageFile != null)
+                                      if (_isUploadingImage)
+                                        Padding(
+                                          padding: const EdgeInsets.all(12.0),
+                                          child: Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                        )
+                                      else if (imgUrl != null)
                                         Padding(
                                           padding: const EdgeInsets.only(
                                             top: 12,
@@ -162,7 +269,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                             borderRadius: BorderRadius.circular(
                                               8,
                                             ),
-                                            child: Image.file(_imageFile!),
+                                            child: Image.network(imgUrl!, fit: BoxFit.contain,),
                                           ),
                                         ),
                                     ],
@@ -242,7 +349,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                                   ),
                                                 ),
                                                 child: TextButton(
-                                                  onPressed: () {
+                                                  onPressed: () async {
                                                     String problemStatement =
                                                         _problemStatementCtrl
                                                             .text
@@ -257,8 +364,6 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                                         _categoryCtrl.text
                                                             .trim();
                                                     bool collab = isCollab;
-
-                                                    File? image = _imageFile;
 
                                                     List<String> tags =
                                                         _tagsCtrl.text
@@ -288,33 +393,56 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                                                       return;
                                                     }
 
-                                                    setState(() {
-                                                      posts.add(
-                                                        PostsModel(
-                                                          topic: category,
-                                                          problemStatement:
-                                                              problemStatement,
-                                                          scenario: scenario,
-                                                          description:
-                                                              description,
-                                                          imgUrl:
-                                                              image != null
-                                                                  ? image.path
-                                                                  : "",
-                                                          timeStamp:
-                                                              DateTime.now(),
-                                                          tags: tags,
-                                                          isCollab: collab,
+                                                    showDialog(
+                                                      context: context,
+                                                      builder:
+                                                          (context) => Center(
+                                                            child:
+                                                                CircularProgressIndicator(),
+                                                          ),
+                                                    );
+
+                                                    try {
+                                                      String postId =
+                                                          DateTime.now()
+                                                              .millisecondsSinceEpoch
+                                                              .toString();
+                                                      String url = imgUrl!;
+
+                                                      final post = PostsModel(
+                                                        userId: widget.user.uid,
+                                                        postId: postId,
+                                                        topic: category,
+                                                        problemStatement:
+                                                            problemStatement,
+                                                        scenario: scenario,
+                                                        description:
+                                                            description,
+                                                        imgUrl: url,
+                                                        timeStamp:
+                                                            DateTime.now(),
+                                                        tags: tags,
+                                                        isCollab: collab,
+                                                      );
+
+                                                     await FirebaseFirestore.instance.collection('posts').doc(postId).set(post.toMap());
+                                                    Provider.of<UserProvider>(context, listen: false).addPoints(20);
+                                                     Navigator.pop(context);
+                                                     Navigator.pop(context);
+                                                     _resetForm();
+                                                    
+                                                    } catch (e) {
+                                                      Navigator.pop(context);
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(
+                                                            "Error: ${e.toString()}",
+                                                          ),
                                                         ),
                                                       );
-                                                      Navigator.pop(context);
-                                                      _resetForm();
-                                                      Provider.of<UserProvider>(
-                                                        context,
-                                                        listen: false,
-                                                      ).addPoints(10);
-                                                      //debugPrint(widget.user.points.toString());
-                                                    });
+                                                    }
                                                   },
                                                   child: Text(
                                                     "Publish",
@@ -467,7 +595,9 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                   trailing: Container(
                     padding: EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withAlpha(25),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withAlpha(25),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -523,12 +653,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        File(post.imgUrl),
-                        height: 200,
-                        width: MediaQuery.sizeOf(context).width * 0.9,
-                        fit: BoxFit.cover,
-                      ),
+                      child: Image.network(post.imgUrl, fit: BoxFit.cover,)
                     ),
                   ),
               ],
@@ -568,18 +693,12 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                   replacement: SvgPicture.asset(
                     "assets/profile_page_icons/like.svg",
                     width: 25,
-                    colorFilter: ColorFilter.mode(
-                      Colors.grey,
-                      BlendMode.srcIn,
-                    ),
+                    colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
                   ),
                   child: SvgPicture.asset(
                     "assets/profile_page_icons/liked.svg",
                     width: 25,
-                    colorFilter: ColorFilter.mode(
-                      Colors.grey,
-                      BlendMode.srcIn,
-                    ),
+                    colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
                   ),
                 ),
                 SizedBox(width: 8),
@@ -599,7 +718,6 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                   colorFilter: ColorFilter.mode(Colors.grey, BlendMode.srcIn),
                 ),
                 SizedBox(width: 12),
-            
               ],
             ),
             trailing: SvgPicture.asset(
