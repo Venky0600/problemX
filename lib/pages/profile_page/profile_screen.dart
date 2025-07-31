@@ -220,47 +220,55 @@ class _ProfileScreenState extends State<ProfileScreen>
         final List<Widget> pages = [
           PostPageWidget(user: user),
           SkillWidget(),
-          OverviewWidget(user: user),
+          OverviewWidget(),
           CodingProfiles(user: user),
         ];
 
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          body: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                //Profile Card
-                _profileCard(
-                  context,
-                  user,
-                  isVerified,
-                  _profieImgPicker,
-                  _bannerImgPicker,
-                  theme,
-                  colorScheme,
-                  _isUploading,
-                ),
-
-                //points and acheivements details
-                Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: _buildPointsGrid(user),
-                ),
-
-                const SizedBox(height: 12),
-                //tab bar
-                _buildTabBar(
-                  _ctrl,
-                  _index,
-                  _updateTab,
-                  context,
-                  theme,
-                  colorScheme,
-                ),
-
-                IndexedStack(index: _index, children: pages),
-              ],
+        return RefreshIndicator(
+          onRefresh: ()  async{
+            setState(() {
+              _userFuture = fetchCurrentUserModel();
+            });
+            await _userFuture;
+          },
+          child: Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            body: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  //Profile Card
+                  _profileCard(
+                    context,
+                    user,
+                    isVerified,
+                    _profieImgPicker,
+                    _bannerImgPicker,
+                    theme,
+                    colorScheme,
+                    _isUploading,
+                  ),
+          
+                  //points and acheivements details
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: _buildPointsGrid(user),
+                  ),
+          
+                  const SizedBox(height: 12),
+                  //tab bar
+                  _buildTabBar(
+                    _ctrl,
+                    _index,
+                    _updateTab,
+                    context,
+                    theme,
+                    colorScheme,
+                  ),
+          
+                  IndexedStack(index: _index, children: pages),
+                ],
+              ),
             ),
           ),
         );
