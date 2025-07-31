@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:problemx/models/profile_models/posts_model.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
 import 'package:problemx/widgets/profile_page_widgets/coding_profile_widgets.dart/coding_profiles.dart';
 import 'package:problemx/widgets/profile_page_widgets/details_widget.dart';
@@ -173,6 +172,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       });
     }
   }
+
+  
 
   bool isVerified = true;
   late final TabController _ctrl;

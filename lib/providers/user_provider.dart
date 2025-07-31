@@ -5,7 +5,7 @@ import 'package:problemx/models/profile_models/user_model.dart';
 class UserProvider extends ChangeNotifier {
   UserModel? _user;
 
-  UserModel get user => _user!;
+  UserModel? get user => _user;
   bool get isInitialized => _user != null;
 
   Future<void> loadUserFromFirestore(String uid) async {

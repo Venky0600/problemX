@@ -17,6 +17,9 @@ class _RewardPageWidgetState extends State<RewardPageWidget> {
     ThemeData theme = Theme.of(context);
     ColorScheme colorScheme = theme.colorScheme;
     final user = Provider.of<UserProvider>(context).user;
+    if (user == null) {
+  return const Center(child: CircularProgressIndicator());
+}
     return SingleChildScrollView(
       child: Container(
         color: theme.scaffoldBackgroundColor,

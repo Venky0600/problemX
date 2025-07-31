@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -56,6 +54,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
     }
   }
 
+  // ignore: unused_field
   File? _imageFile;
   String? imgUrl;
   bool isCollab = false;
@@ -709,7 +708,8 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                       if (!userProvider.isInitialized) {
                         return CircularProgressIndicator(); // or any loading state
                       }
-                      final isLiked = userProvider.user.likedPostIds.contains(
+                      
+                      final isLiked = userProvider.user!.likedPostIds.contains(
                         post.postId,
                       );
                       return GestureDetector(
@@ -718,8 +718,9 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                             context,
                             listen: false,
                           );
-                          final currentUserId = userProvider.user.uid;
-                          final isLiked = userProvider.user.likedPostIds
+
+                          final currentUserId = userProvider.user!.uid;
+                          final isLiked = userProvider.user!.likedPostIds
                               .contains(post.postId);
 
                           final postRef = FirebaseFirestore.instance

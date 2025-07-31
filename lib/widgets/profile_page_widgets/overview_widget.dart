@@ -11,6 +11,9 @@ class OverviewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final userProvider = Provider.of<UserProvider>(context);
     final user = userProvider.user;
+    if (user == null) {
+  return const Center(child: CircularProgressIndicator());
+ }
 
     final xp = userProvider.xp;
     final currentLevel = user.level;

@@ -1,3 +1,4 @@
+import 'package:animated_splash_screen/animated_splash_screen.dart';
 import 'package:cloudinary_url_gen/cloudinary.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -13,7 +14,7 @@ import 'package:problemx/screens/bottom_navigation_bar/bottom_nav_bar.dart';
 import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:problemx/pages/search_screen.dart';
+import 'package:page_transition/page_transition.dart';
 
 String key =
     "cloudinary://155528471387888:owbIHX2E99MFBQ8Ya903NGG-bls@dlwxxqsgg";
@@ -39,8 +40,28 @@ class MyApp extends StatelessWidget {
         theme: _buildLightTheme(),
         darkTheme: _buildDarkTheme(),
         debugShowCheckedModeBanner: false,
-        home: AuthGateWrapper(),
+        home: const SplashHandler(),
       ),
+    );
+  }
+}
+
+class SplashHandler extends StatelessWidget {
+  const SplashHandler({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSplashScreen(
+      duration: 3500,
+      splash: Image.asset(
+        'assets/problemX_logo-removebg-preview.png',
+        fit: BoxFit.contain,
+      ),
+      splashIconSize: 250,
+      backgroundColor: Colors.black,
+      splashTransition: SplashTransition.fadeTransition,
+      pageTransitionType: PageTransitionType.sharedAxisHorizontal,
+      nextScreen: const AuthGateWrapper(),
     );
   }
 }
@@ -54,45 +75,39 @@ class AuthGateWrapper extends StatelessWidget {
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          // here we have to add splash screen
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
 
-        if (!snapshot.hasData) {
-          return LoginScreen();
-        } else {
-          final uid = snapshot.data!.uid;
+        if (snapshot.hasData) {
+          final firebaseUser = snapshot.data!;
           return FutureBuilder<DocumentSnapshot>(
             future:
-                FirebaseFirestore.instance.collection('user').doc(uid).get(),
+                FirebaseFirestore.instance
+                    .collection('user')
+                    .doc(firebaseUser.uid)
+                    .get(),
             builder: (context, userSnapshot) {
-              if (userSnapshot.connectionState == ConnectionState.waiting) {
-                return Scaffold(
+              if (!userSnapshot.hasData) {
+                return const Scaffold(
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
+              final userMap = userSnapshot.data!.data() as Map<String, dynamic>;
+              final userModel = UserModel.fromMap(userMap);
 
-              if (!userSnapshot.hasData || !userSnapshot.data!.exists) {
-                if (!userSnapshot.hasData || !userSnapshot.data!.exists) {
-                  FirebaseAuth.instance.signOut();
-
-                  return LoginScreen(); 
-                }
-              }
-
-              final userModel = UserModel.fromMap(
-                userSnapshot.data!.data()! as Map<String, dynamic>,
-              );
-
-              // Set to provider
-              Provider.of<UserProvider>(
+              final userProvider = Provider.of<UserProvider>(
                 context,
                 listen: false,
-              ).setUser(userModel);
+              );
+              userProvider.setUser(userModel);
 
-              return BottomNavBar();
+              return const BottomNavBar(); // ✅ Your actual home page, NOT MyApp again
             },
           );
+        } else {
+          return const LoginScreen();
         }
       },
     );
@@ -101,7 +116,6 @@ class AuthGateWrapper extends StatelessWidget {
 
 ThemeData _buildLightTheme() {
   final baseTextTheme = GoogleFonts.poppinsTextTheme();
-
   return ThemeData(
     brightness: Brightness.light,
     scaffoldBackgroundColor: Colors.white,
@@ -136,7 +150,6 @@ ThemeData _buildLightTheme() {
 
 ThemeData _buildDarkTheme() {
   final baseTextTheme = GoogleFonts.poppinsTextTheme();
-
   return ThemeData(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Colors.grey.shade900,
