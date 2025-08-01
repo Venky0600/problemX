@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -56,6 +54,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
     }
   }
 
+  // ignore: unused_field
   File? _imageFile;
   String? imgUrl;
   bool isCollab = false;
@@ -705,64 +704,68 @@ class _PostPageWidgetState extends State<PostPageWidget> {
               child: Row(
                 children: [
                   Consumer<UserProvider>(
-                    builder: (context, userProvider, _){
-                      final isLiked = userProvider.user.likedPostIds.contains(post.postId);
+                    builder: (context, userProvider, _) {
+                      if (!userProvider.isInitialized) {
+                        return CircularProgressIndicator(); // or any loading state
+                      }
+                      
+                      final isLiked = userProvider.user!.likedPostIds.contains(
+                        post.postId,
+                      );
                       return GestureDetector(
-                      onTap: () async {
-                        final userProvider = Provider.of<UserProvider>(
-                          context,
-                          listen: false,
-                        );
-                        final currentUserId = userProvider.user.uid;
-                        final isLiked = userProvider.user.likedPostIds.contains(
-                          post.postId,
-                        );
-                    
-                        final postRef = FirebaseFirestore.instance
-                            .collection('posts')
-                            .doc(post.postId);
-                        final userRef = FirebaseFirestore.instance
-                            .collection('user')
-                            .doc(currentUserId);
-                    
-                        setState(() {
-                          post.likeCount += isLiked ? -1 : 1;
-                          userProvider.toggleLike(
-                            post.postId,
-                          ); 
-                        });
-                    
-                        await postRef.update({
-                          'likeCount':
-                              isLiked
-                                  ? FieldValue.increment(-1)
-                                  : FieldValue.increment(1),
-                          'likedBy':
-                              isLiked
-                                  ? FieldValue.arrayRemove([currentUserId])
-                                  : FieldValue.arrayUnion([currentUserId]),
-                        });
-                    
-                        await userRef.update({
-                          'likedPostIds':
-                              isLiked
-                                  ? FieldValue.arrayRemove([post.postId])
-                                  : FieldValue.arrayUnion([post.postId]),
-                        });
-                      },
-                      child: SvgPicture.asset(
-                        isLiked
-                            ? "assets/profile_page_icons/liked.svg"
-                            : "assets/profile_page_icons/like.svg",
-                        width: 25,
-                        colorFilter: ColorFilter.mode(
+                        onTap: () async {
+                          final userProvider = Provider.of<UserProvider>(
+                            context,
+                            listen: false,
+                          );
+
+                          final currentUserId = userProvider.user!.uid;
+                          final isLiked = userProvider.user!.likedPostIds
+                              .contains(post.postId);
+
+                          final postRef = FirebaseFirestore.instance
+                              .collection('posts')
+                              .doc(post.postId);
+                          final userRef = FirebaseFirestore.instance
+                              .collection('user')
+                              .doc(currentUserId);
+
+                          setState(() {
+                            post.likeCount += isLiked ? -1 : 1;
+                            userProvider.toggleLike(post.postId);
+                          });
+
+                          await postRef.update({
+                            'likeCount':
+                                isLiked
+                                    ? FieldValue.increment(-1)
+                                    : FieldValue.increment(1),
+                            'likedBy':
+                                isLiked
+                                    ? FieldValue.arrayRemove([currentUserId])
+                                    : FieldValue.arrayUnion([currentUserId]),
+                          });
+
+                          await userRef.update({
+                            'likedPostIds':
+                                isLiked
+                                    ? FieldValue.arrayRemove([post.postId])
+                                    : FieldValue.arrayUnion([post.postId]),
+                          });
+                        },
+                        child: SvgPicture.asset(
                           isLiked
-                              ? Theme.of(context).colorScheme.secondary
-                              : Colors.grey,
-                          BlendMode.srcIn,
+                              ? "assets/profile_page_icons/liked.svg"
+                              : "assets/profile_page_icons/like.svg",
+                          width: 25,
+                          colorFilter: ColorFilter.mode(
+                            isLiked
+                                ? Theme.of(context).colorScheme.secondary
+                                : Colors.grey,
+                            BlendMode.srcIn,
+                          ),
                         ),
-                      ),
-                    );
+                      );
                     },
                   ),
 
@@ -792,11 +795,12 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                     },
                     child: Chip(
                       side: BorderSide(style: BorderStyle.none),
-                      color: WidgetStatePropertyAll(Theme.of(context).colorScheme.primary.withOpacity(0.5)),
+                      color: WidgetStatePropertyAll(
+                        Theme.of(context).colorScheme.primary.withOpacity(0.5),
+                      ),
                       label: Text(
-
                         selectedChallenges
-                            ? post.challengeCount.toString() 
+                            ? post.challengeCount.toString()
                             : "Challenges",
                       ),
                     ),
@@ -813,11 +817,15 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                       },
                       child: Chip(
                         side: BorderSide(style: BorderStyle.none),
-                      color: WidgetStatePropertyAll(Theme.of(context).colorScheme.secondary.withOpacity(0.5)),
+                        color: WidgetStatePropertyAll(
+                          Theme.of(
+                            context,
+                          ).colorScheme.secondary.withOpacity(0.5),
+                        ),
                         label: Text(
                           selectedCollabrations
                               ? post.collabrationsCount.toString()
-                              :  "Collabrations",
+                              : "Collabrations",
                         ),
                       ),
                     ),

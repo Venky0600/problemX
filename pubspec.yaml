@@ -29,15 +29,23 @@ dependencies:
   cloud_firestore: ^5.6.12
   google_nav_bar: ^5.0.7
   path_provider: ^2.1.5
+  animated_splash_screen: ^1.3.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
   device_preview: ^1.2.0
-
+  flutter_launcher_icons: ^0.14.4
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/problemX_logo.png"
+  remove_alpha_ios: true
 flutter:
   assets:
     - assets/profile_page_icons/
     - assets/login_screen_icons/google.svg
+    - assets/
+    - assets/challange/icons/
   uses-material-design: true

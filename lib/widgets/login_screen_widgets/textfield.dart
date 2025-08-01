@@ -4,16 +4,18 @@ class TextFieldWidget extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final String label;
-  final bool isPassword;
-  final String? Function(String?) validate;
+  final String? Function(String?)? validate;
+  final bool obscureText;
+  final Widget? suffixIcon;
 
   const TextFieldWidget({
+    super.key,
     required this.controller,
     required this.hint,
     required this.label,
-    this.isPassword = false,
     required this.validate,
-    super.key,
+    this.obscureText = false,
+    this.suffixIcon,
   });
 
   @override
@@ -21,16 +23,12 @@ class TextFieldWidget extends StatelessWidget {
     return TextFormField(
       controller: controller,
       validator: validate,
-      obscureText: isPassword,
+      obscureText: obscureText,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.grey),
-        focusColor: Colors.blue,
-
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).colorScheme.onSecondary)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.blue)),
-        suffixIcon: isPassword ? Icon(Icons.visibility_off) : null,
+        suffixIcon: suffixIcon,
+        border: OutlineInputBorder(),
       ),
     );
   }

@@ -45,7 +45,7 @@ class _EditProfileState extends State<EditProfile> {
     
     super.didChangeDependencies();
     final user = Provider.of<UserProvider>(context, listen: false).user;
-    nameCtrl = TextEditingController(text: user.name);
+    nameCtrl = TextEditingController(text: user!.name);
     addressCtrl = TextEditingController(text: user.address);
     jobTitleCtrl = TextEditingController(text: user.jobTitle);
     companyNameCtrl = TextEditingController(text: user.company);
@@ -62,7 +62,7 @@ class _EditProfileState extends State<EditProfile> {
 
 Future<void> saveUserData() async {
   final userProvider = Provider.of<UserProvider>(context, listen: false);
-  final uid = userProvider.user.uid;
+  final uid = userProvider.user!.uid;
 
   final updateData = {
     'name': nameCtrl.text.trim(),
@@ -81,18 +81,18 @@ Future<void> saveUserData() async {
 
   try{
     await FirebaseFirestore.instance.collection('user').doc(uid).update(updateData);
-     userProvider.user.name = updateData['name']!;
-    userProvider.user.address = updateData['address']!;
-    userProvider.user.jobTitle = updateData['jobTitle']!;
-    userProvider.user.company = updateData['company']!;
-    userProvider.user.email = updateData['email']!;
-    userProvider.user.mobile = updateData['mobile']!;
-    userProvider.user.bio = updateData['bio']!;
-    userProvider.user.profileLink = updateData['profileLink']!;
-    userProvider.user.leetcodeProfile = updateData['leetcodeProfile']!;
-    userProvider.user.githubProfile = updateData['githubProfile']!;
-    userProvider.user.codechefProfile = updateData['codechefProfile']!;
-    userProvider.user.hackerRankProfile = updateData['hackerRankProfile']!;
+     userProvider.user!.name = updateData['name']!;
+    userProvider.user!.address = updateData['address']!;
+    userProvider.user!.jobTitle = updateData['jobTitle']!;
+    userProvider.user!.company = updateData['company']!;
+    userProvider.user!.email = updateData['email']!;
+    userProvider.user!.mobile = updateData['mobile']!;
+    userProvider.user!.bio = updateData['bio']!;
+    userProvider.user!.profileLink = updateData['profileLink']!;
+    userProvider.user!.leetcodeProfile = updateData['leetcodeProfile']!;
+    userProvider.user!.githubProfile = updateData['githubProfile']!;
+    userProvider.user!.codechefProfile = updateData['codechefProfile']!;
+    userProvider.user!.hackerRankProfile = updateData['hackerRankProfile']!;
 
     userProvider.notifyListeners();
 

@@ -1,3 +1,4 @@
+import 'package:animated_splash_screen/animated_splash_screen.dart';
 import 'package:cloudinary_url_gen/cloudinary.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -13,6 +14,7 @@ import 'package:problemx/screens/bottom_navigation_bar/bottom_nav_bar.dart';
 import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:page_transition/page_transition.dart';
 
 String key =
     "cloudinary://155528471387888:owbIHX2E99MFBQ8Ya903NGG-bls@dlwxxqsgg";
@@ -38,8 +40,28 @@ class MyApp extends StatelessWidget {
         theme: _buildLightTheme(),
         darkTheme: _buildDarkTheme(),
         debugShowCheckedModeBanner: false,
-        home: AuthGateWrapper(),
+        home: const SplashHandler(),
       ),
+    );
+  }
+}
+
+class SplashHandler extends StatelessWidget {
+  const SplashHandler({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSplashScreen(
+      duration: 3500,
+      splash: Image.asset(
+        'assets/problemX_logo-removebg-preview.png',
+        fit: BoxFit.contain,
+      ),
+      splashIconSize: 250,
+      backgroundColor: Colors.black,
+      splashTransition: SplashTransition.fadeTransition,
+      pageTransitionType: PageTransitionType.sharedAxisHorizontal,
+      nextScreen: const AuthGateWrapper(),
     );
   }
 }
@@ -94,7 +116,6 @@ class AuthGateWrapper extends StatelessWidget {
 
 ThemeData _buildLightTheme() {
   final baseTextTheme = GoogleFonts.poppinsTextTheme();
-
   return ThemeData(
     brightness: Brightness.light,
     scaffoldBackgroundColor: Colors.white,
@@ -129,7 +150,6 @@ ThemeData _buildLightTheme() {
 
 ThemeData _buildDarkTheme() {
   final baseTextTheme = GoogleFonts.poppinsTextTheme();
-
   return ThemeData(
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Colors.grey.shade900,

@@ -1,31 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:percent_indicator/flutter_percent_indicator.dart';
-import 'package:problemx/models/profile_models/user_model.dart';
+import 'package:percent_indicator/linear_percent_indicator.dart';
 import 'package:problemx/providers/user_provider.dart';
 import 'package:provider/provider.dart';
 
-class OverviewWidget extends StatefulWidget {
- final UserModel user;
- const OverviewWidget({super.key, required this.user});
+class OverviewWidget extends StatelessWidget {
+  const OverviewWidget({super.key});
 
-  @override
-  State<OverviewWidget> createState() => _OverviewWidgetState();
-}
-
-class _OverviewWidgetState extends State<OverviewWidget> {
   @override
   Widget build(BuildContext context) {
     final userProvider = Provider.of<UserProvider>(context);
     final user = userProvider.user;
+    if (user == null) {
+  return const Center(child: CircularProgressIndicator());
+ }
+
     final xp = userProvider.xp;
-    final currentLevel = userProvider.user.level;
+    final currentLevel = user.level;
     final xpToNext = userProvider.xpToNextLevel;
-    double percent = xpToNext <= 0 ? 1.0 : xp / (xp + xpToNext);
+    final percent = xpToNext <= 0 ? 1.0 : xp / (xp + xpToNext);
+
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(12),
-      margin: EdgeInsets.all(12),
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
@@ -40,94 +38,94 @@ class _OverviewWidgetState extends State<OverviewWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          /// Header
           Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               SvgPicture.asset(
                 'assets/profile_page_icons/star-svgrepo-com.svg',
-                colorFilter: ColorFilter.mode(Theme.of(context).colorScheme.onSurface, BlendMode.srcIn),
                 width: 30,
                 height: 30,
+                colorFilter: ColorFilter.mode(
+                  Theme.of(context).colorScheme.onSurface,
+                  BlendMode.srcIn,
+                ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 "Level Progress",
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
             ],
           ),
+          const SizedBox(height: 16),
 
-          SizedBox(height: 16),
-
+          /// Current Level
           Text(
             "Current Level - $currentLevel",
             style: Theme.of(context).textTheme.bodyLarge,
           ),
-          SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
-            child: LinearPercentIndicator(
-              animation: true,
-              animateFromLastPercent: true,
-              lineHeight: 20,
-              percent: percent > 1.0 ? 1.0 : percent,
-              backgroundColor: Colors.grey.shade300,
-              linearGradient: LinearGradient(
-                colors: [
-                  Theme.of(context).colorScheme.primary,
-                  Theme.of(context).colorScheme.secondary,
-                ],
-              ),
-              barRadius: Radius.circular(12),
+          const SizedBox(height: 8),
+
+          /// XP Bar
+          LinearPercentIndicator(
+            animation: true,
+            animateFromLastPercent: true,
+            lineHeight: 20,
+            percent: percent.clamp(0.0, 1.0),
+            backgroundColor: Colors.grey.shade300,
+            linearGradient: LinearGradient(
+              colors: [
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.secondary,
+              ],
             ),
+            barRadius: const Radius.circular(12),
           ),
-          Padding(
-            padding: const EdgeInsets.all(4.0),
-            child: Text(
-              xpToNext > 0
-                  ? "$xp XP • $xpToNext XP to next level"
-                  : "$xp XP • Max Level Reached",
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
+          const SizedBox(height: 4),
+          Text(
+            xpToNext > 0
+                ? "$xp XP • $xpToNext XP to next level"
+                : "$xp XP • Max Level Reached",
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
           ),
-          Divider(color: Colors.grey),
+
+          const Divider(height: 32),
+
+          /// Badges / Rewards
           user.claimedBadges.isEmpty
               ? Container(
-                padding: EdgeInsets.all(12),
-                margin: EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Text(
-                    "No Rewards yet",
-                    style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor.withOpacity(0.7),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      "No Rewards yet",
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                     ),
                   ),
-                ),
-              )
+                )
               : ListView.separated(
-                separatorBuilder: (context, index) => Divider(),
-                itemCount: user.claimedBadges.length,
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  final badge = user.claimedBadges[index];
-                  return ListTile(
-                    title: Text(
-                      badge,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: user.claimedBadges.length,
+                  separatorBuilder: (_, __) => const Divider(),
+                  itemBuilder: (context, index) {
+                    final badge = user.claimedBadges[index];
+                    return ListTile(
+                      title: Text(
+                        badge,
+                        style: Theme.of(context).textTheme.labelMedium,
                       ),
-                    ),
-                    trailing: Chip(label: Text("Claimed")),
-                  );
-                },
-              ),
+                      trailing: const Chip(label: Text("Claimed")),
+                    );
+                  },
+                ),
         ],
       ),
     );

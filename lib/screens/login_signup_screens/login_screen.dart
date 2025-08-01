@@ -17,6 +17,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   bool isLoading = false;
+  bool _obscurePassword = true;
+
   void loginAccount() async {
     setState(() {
       isLoading = true;
@@ -33,20 +35,19 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: Colors.green,
         content: Text(
           "Login Successfully",
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: Colors.white),
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                color: Colors.white,
+              ),
         ),
       ),
     );
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     ThemeData theme = Theme.of(context);
     ColorScheme colorScheme = theme.colorScheme;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
@@ -73,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 children: [
                   Text(
-                    "Wecome Back",
+                    "Welcome Back",
                     style: theme.textTheme.headlineLarge!.copyWith(
                       color: colorScheme.onSurface,
                     ),
@@ -88,9 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(height: 15),
                   Row(
                     children: [
-                      Expanded(
-                        child: Divider(thickness: 2, color: Colors.grey),
-                      ),
+                      Expanded(child: Divider(thickness: 2, color: Colors.grey)),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
@@ -100,9 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: Divider(thickness: 2, color: Colors.grey),
-                      ),
+                      Expanded(child: Divider(thickness: 2, color: Colors.grey)),
                     ],
                   ),
                   SizedBox(height: 20),
@@ -118,6 +115,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     hint: "Alice@45678",
                     label: "PASSWORD",
                     validate: check,
+                    obscureText: _obscurePassword,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: Colors.grey,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
                   ),
                   SizedBox(height: 20),
                   Align(
@@ -142,17 +153,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           try {
                             final credential = await FirebaseAuth.instance
                                 .signInWithEmailAndPassword(
-                                  email: emailController.text.trim(),
-                                  password: passwordController.text.trim(),
-                                );
-                              if(!mounted) return;
+                              email: emailController.text.trim(),
+                              password: passwordController.text.trim(),
+                            );
+                            if (!mounted) return;
                             if (credential.user != null) {
                               Navigator.pushAndRemoveUntil(
                                 context,
                                 MaterialPageRoute(
-                                  builder:
-                                      (context) =>
-                                          BottomNavBar(),
+                                  builder: (context) => BottomNavBar(),
                                 ),
                                 (route) => false,
                               );
@@ -174,17 +183,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                             );
-                           
                           } on FirebaseAuthException catch (e) {
-                              if (!mounted) return;
+                            if (!mounted) return;
                             setState(() {
                               isLoading = false;
                             });
-                            debugPrint("Login Error: $e");
-                            debugPrint("FirebaseAuthException Code: ${e.code}");
-                            debugPrint(
-                              "FirebaseAuthException Message: ${e.message}",
-                            );
                             String errorMsg = "Invalid Username or Password";
                             if (e.code == "user-not-found") {
                               errorMsg = "No user found with this email";
@@ -194,7 +197,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: Colors.red,
-
                                 content: Text(
                                   errorMsg,
                                   style: TextStyle(color: Colors.white),
@@ -203,11 +205,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             );
                           }
                         } else {
-                            if (!mounted) return;
+                          if (!mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               backgroundColor: Colors.red,
-
                               content: Text(
                                 "Fill Fields Properly",
                                 style: TextStyle(color: Colors.white),
@@ -217,31 +218,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color.fromARGB(
-                          255,
-                          142,
-                          57,
-                          245,
-                        ),
+                        backgroundColor: const Color.fromARGB(255, 142, 57, 245),
                       ),
-                      child:
-                          isLoading
-                              ? SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                              : Text(
-                                "Login",
-                                style: TextStyle(color: Colors.white),
+                      child: isLoading
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
                               ),
+                            )
+                          : Text(
+                              "Login",
+                              style: TextStyle(color: Colors.white),
+                            ),
                     ),
                   ),
                   SizedBox(height: 20),
-                  Text("don't have an account?"),
+                  Text("Don't have an account?"),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
@@ -264,11 +259,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String? check(String? val) {
-   
     if (val == null || val.trim().isEmpty) {
       return "Fill this field";
     }
-
     return null;
   }
 }

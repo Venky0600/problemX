@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:problemx/models/profile_models/posts_model.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
 import 'package:problemx/widgets/profile_page_widgets/coding_profile_widgets.dart/coding_profiles.dart';
 import 'package:problemx/widgets/profile_page_widgets/details_widget.dart';
@@ -174,6 +173,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  
+
   bool isVerified = true;
   late final TabController _ctrl;
   int _index = 0;
@@ -220,47 +221,55 @@ class _ProfileScreenState extends State<ProfileScreen>
         final List<Widget> pages = [
           PostPageWidget(user: user),
           SkillWidget(),
-          OverviewWidget(user: user),
+          OverviewWidget(),
           CodingProfiles(user: user),
         ];
 
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          body: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                //Profile Card
-                _profileCard(
-                  context,
-                  user,
-                  isVerified,
-                  _profieImgPicker,
-                  _bannerImgPicker,
-                  theme,
-                  colorScheme,
-                  _isUploading,
-                ),
-
-                //points and acheivements details
-                Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: _buildPointsGrid(user),
-                ),
-
-                const SizedBox(height: 12),
-                //tab bar
-                _buildTabBar(
-                  _ctrl,
-                  _index,
-                  _updateTab,
-                  context,
-                  theme,
-                  colorScheme,
-                ),
-
-                IndexedStack(index: _index, children: pages),
-              ],
+        return RefreshIndicator(
+          onRefresh: ()  async{
+            setState(() {
+              _userFuture = fetchCurrentUserModel();
+            });
+            await _userFuture;
+          },
+          child: Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            body: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  //Profile Card
+                  _profileCard(
+                    context,
+                    user,
+                    isVerified,
+                    _profieImgPicker,
+                    _bannerImgPicker,
+                    theme,
+                    colorScheme,
+                    _isUploading,
+                  ),
+          
+                  //points and acheivements details
+                  Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: _buildPointsGrid(user),
+                  ),
+          
+                  const SizedBox(height: 12),
+                  //tab bar
+                  _buildTabBar(
+                    _ctrl,
+                    _index,
+                    _updateTab,
+                    context,
+                    theme,
+                    colorScheme,
+                  ),
+          
+                  IndexedStack(index: _index, children: pages),
+                ],
+              ),
             ),
           ),
         );
@@ -307,7 +316,7 @@ Widget _profileCard(
                     user.bannerImgUrl.isNotEmpty
                         ? DecorationImage(
                           image: NetworkImage(user.bannerImgUrl),
-                          fit: BoxFit.contain,
+                          fit: BoxFit.fitWidth,
                         )
                         : null,
                 gradient:
