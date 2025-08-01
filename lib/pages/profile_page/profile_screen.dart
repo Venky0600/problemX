@@ -316,7 +316,7 @@ Widget _profileCard(
                     user.bannerImgUrl.isNotEmpty
                         ? DecorationImage(
                           image: NetworkImage(user.bannerImgUrl),
-                          fit: BoxFit.contain,
+                          fit: BoxFit.fitWidth,
                         )
                         : null,
                 gradient:
