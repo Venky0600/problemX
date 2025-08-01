@@ -53,45 +53,39 @@ class AuthGateWrapper extends StatelessWidget {
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          // here we have to add splash screen
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
 
-        if (!snapshot.hasData) {
-          return LoginScreen();
-        } else {
-          final uid = snapshot.data!.uid;
+        if (snapshot.hasData) {
+          final firebaseUser = snapshot.data!;
           return FutureBuilder<DocumentSnapshot>(
             future:
-                FirebaseFirestore.instance.collection('user').doc(uid).get(),
+                FirebaseFirestore.instance
+                    .collection('user')
+                    .doc(firebaseUser.uid)
+                    .get(),
             builder: (context, userSnapshot) {
-              if (userSnapshot.connectionState == ConnectionState.waiting) {
-                return Scaffold(
+              if (!userSnapshot.hasData) {
+                return const Scaffold(
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
+              final userMap = userSnapshot.data!.data() as Map<String, dynamic>;
+              final userModel = UserModel.fromMap(userMap);
 
-              if (!userSnapshot.hasData || !userSnapshot.data!.exists) {
-                if (!userSnapshot.hasData || !userSnapshot.data!.exists) {
-                  FirebaseAuth.instance.signOut();
-
-                  return LoginScreen();
-                }
-              }
-
-              final userModel = UserModel.fromMap(
-                userSnapshot.data!.data()! as Map<String, dynamic>,
-              );
-
-              // Set to provider
-              Provider.of<UserProvider>(
+              final userProvider = Provider.of<UserProvider>(
                 context,
                 listen: false,
-              ).setUser(userModel);
+              );
+              userProvider.setUser(userModel);
 
-              return BottomNavBar();
+              return const BottomNavBar(); // ✅ Your actual home page, NOT MyApp again
             },
           );
+        } else {
+          return const LoginScreen();
         }
       },
     );
