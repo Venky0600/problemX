@@ -1,11 +1,9 @@
-
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class PostsModel {
   final String userId;
   final String postId;
- final String problemStatement;
+  final String problemStatement;
   final String scenario;
   final String description;
   final String imgUrl;
@@ -15,11 +13,11 @@ class PostsModel {
   final bool isCollab;
   Set<String>? likedBy;
 
-   int dislikeCount;
-   int likeCount;
-   int commentCount;
-   int challengeCount;
-   int collabrationsCount;
+  int dislikeCount;
+  int likeCount;
+  int commentCount;
+  int challengeCount;
+  int collabrationsCount;
 
   PostsModel({
     required this.userId,
@@ -30,18 +28,17 @@ class PostsModel {
     required this.description,
     required this.imgUrl,
     required this.timeStamp,
-     required this.isCollab,
-     
+    required this.isCollab,
+
     this.tags,
     this.likeCount = 0,
     this.dislikeCount = 0,
     this.commentCount = 0,
     this.challengeCount = 0,
     this.collabrationsCount = 0,
-
   });
 
-  Map<String, dynamic> toMap(){
+  Map<String, dynamic> toMap() {
     return {
       'userId': userId,
       'postId': postId,
@@ -59,10 +56,9 @@ class PostsModel {
       'challengeCount': challengeCount,
       'collabrationsCount': collabrationsCount,
     };
-    
   }
 
-  factory PostsModel.fromMap(Map<String, dynamic> map){
+  factory PostsModel.fromMap(Map<String, dynamic> map) {
     return PostsModel(
       userId: map['userId'],
       postId: map['postId'],
@@ -79,8 +75,6 @@ class PostsModel {
       commentCount: map['commentCount'] ?? 0,
       challengeCount: map['challengeCount'] ?? 0,
       collabrationsCount: map['collabrationsCount'] ?? 0,
-  );}
+    );
+  }
 }
-
-
-

@@ -75,7 +75,7 @@ class AuthGateWrapper extends StatelessWidget {
                 if (!userSnapshot.hasData || !userSnapshot.data!.exists) {
                   FirebaseAuth.instance.signOut();
 
-                  return LoginScreen(); 
+                  return LoginScreen();
                 }
               }
 
