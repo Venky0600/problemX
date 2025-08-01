@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_nav_bar/google_nav_bar.dart';
-import 'package:problemx/pages/challange_screen.dart';
+import 'package:problemx/pages/challenge_page/challenge_screen.dart';
 import 'package:problemx/pages/home_screen.dart';
 import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/pages/search_screen.dart';

@@ -46,4 +46,5 @@ flutter:
     - assets/profile_page_icons/
     - assets/login_screen_icons/google.svg
     - assets/
+    - assets/challange/icons/
   uses-material-design: true
