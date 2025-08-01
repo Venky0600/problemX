@@ -625,7 +625,87 @@ class _PostPageWidgetState extends State<PostPageWidget> {
               ),
               //more button for delete and post
               IconButton(
-                onPressed: () {},
+                onPressed: () async {
+                  Future<void> deletePost(String postId) async {
+                    try {
+                      await FirebaseFirestore.instance
+                          .collection('posts')
+                          .doc(postId)
+                          .delete();
+                    } catch (e) {
+                      debugPrint('Error deleting post: $e');
+                    }
+                  }
+
+                  showDialog(
+                    context: context,
+                    builder: (context) {
+                      return Dialog(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Card(
+                                child: ListTile(
+                                  title: TextButton(
+                                    onPressed: () {
+                                      showDialog(
+                                        context: context,
+                                        builder:
+                                            (ctx) => AlertDialog(
+                                              title: Text("Delete Post"),
+                                              content: Text(
+                                                "Are you sure you want to delete this post?",
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () {
+                                                    Navigator.of(
+                                                      ctx,
+                                                    ).pop(false);
+                                                    Navigator.of(ctx).pop(true);
+                                                  },
+                                                  child: Text("Cancel"),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () async {
+                                                    await deletePost(
+                                                      post.postId,
+                                                    );
+                                                    Navigator.of(ctx).pop(true);
+                                                    Navigator.of(ctx).pop(true);
+                                                  },
+                                                  child: Text(
+                                                    "Delete",
+                                                    style: TextStyle(
+                                                      color: Colors.red,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                      );
+                                    },
+                                    child: Text("Delete Post"),
+                                  ),
+                                ),
+                              ),
+                              Card(
+                                child: ListTile(
+                                  title: TextButton(
+                                    onPressed: () {},
+                                    child: Text("Edit"),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
                 icon: Icon(Icons.more_vert, size: 16),
               ),
             ],
@@ -708,7 +788,7 @@ class _PostPageWidgetState extends State<PostPageWidget> {
                       if (!userProvider.isInitialized) {
                         return CircularProgressIndicator(); // or any loading state
                       }
-                      
+
                       final isLiked = userProvider.user!.likedPostIds.contains(
                         post.postId,
                       );

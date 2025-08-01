@@ -28,8 +28,12 @@ class Settings extends StatelessWidget {
               showDialog(context: context, builder: (context){
                 return Dialog(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Center(child: Text("under Construction"),),
+                      Center(child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Text("under Construction"),
+                      ),),
                       ElevatedButton(onPressed: (){Navigator.pop(context);}, child: Text("Ok"))
                     ],
                   ),

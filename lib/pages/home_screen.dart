@@ -1,124 +1,14 @@
-// lib/pages/home_screen.dart
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:problemx/models/home_post_model.dart';
+import 'package:problemx/providers/user_provider.dart';
 import 'package:problemx/screens/chat_notify/message_page.dart';
-import 'package:problemx/screens/chat_notify/notify_screen.dart';
+import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 // Mock data with empty imgUrl to allow user to add their own
-final List<PostsModel> mockPosts = [
-  PostsModel(
-    userId: 'user_alice_123',
-    postId: 'post1',
-    topic: 'Tech',
-    problemStatement: 'Optimizing energy consumption in smart homes using AI.',
-    scenario:
-        'The current system is inefficient and requires significant manual input.',
-    description:
-        'Looking for collaborators on a project to develop an AI-powered system that learns household energy usage patterns and automatically adjusts settings to reduce waste. This requires expertise in machine learning, IoT, and embedded systems.',
-    imgUrl:
-        'https://img.pikbest.com/origin/09/29/47/022pIkbEsTcBx.png!bwr800', // Image URL removed
-    timeStamp: DateTime.now().subtract(const Duration(hours: 2)),
-    isCollab: true,
-    tags: ['AI', 'Smart Homes', 'Energy Efficiency'],
-    likeCount: 250,
-    dislikeCount: 10,
-    commentCount: 45,
-    challengeCount: 12,
-    collabrationsCount: 8,
-    views: 1200,
-  ),
-  PostsModel(
-    userId: 'user_bob_456',
-    postId: 'post2',
-    topic: 'Environment',
-    problemStatement:
-        'Innovative solutions for plastic waste recycling in urban areas.',
-    scenario:
-        'Traditional recycling methods are often costly and have low adoption rates in dense urban environments.',
-    description:
-        'Seeking scalable models for plastic waste recycling that can be implemented in urban settings. Focus is on community-based solutions, advanced material sorting, and partnerships with local governments.',
-    imgUrl:
-        'https://media.licdn.com/dms/image/v2/D5612AQHyTjhebwqZyQ/article-cover_image-shrink_600_2000/article-cover_image-shrink_600_2000/0/1673928440202?e=2147483647&v=beta&t=SlImFjJVIFgVAt9_SnrEVEZo-gPXzsOHQJ9xf0a1zfw',
-    // Image URL removed
-    timeStamp: DateTime.now().subtract(const Duration(hours: 5)),
-    isCollab: true,
-    tags: ['Recycling', 'Urban', 'Sustainability'],
-    likeCount: 180,
-    dislikeCount: 5,
-    commentCount: 30,
-    challengeCount: 8,
-    collabrationsCount: 5,
-    views: 850,
-  ),
-  PostsModel(
-    userId: 'user_carol_789',
-    postId: 'post3',
-    topic: 'Healthcare',
-    problemStatement:
-        'Lack of accessible mental health support for rural communities.',
-    scenario:
-        'Geographical barriers and a shortage of mental health professionals make it difficult for rural populations to receive care.',
-    description:
-        'Looking for ideas for telemedicine solutions that can provide affordable and private mental health services to underserved rural areas. We are open to technology-based platforms, community partnerships, and policy-level changes.',
-    imgUrl:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7tnc8qjyt9Sqr9Mjgn77qrQ9h_DKTdsCPTg&s', // Image URL removed
-    timeStamp: DateTime.now().subtract(const Duration(days: 1)),
-    isCollab: false,
-    tags: ['Healthcare', 'Telemedicine', 'Rural'],
-    likeCount: 300,
-    dislikeCount: 15,
-    commentCount: 60,
-    challengeCount: 15,
-    collabrationsCount: 10,
-    views: 1500,
-  ),
-  PostsModel(
-    userId: 'user_david_101',
-    postId: 'post4',
-    topic: 'Education',
-    problemStatement:
-        'Leveraging AR/VR to make online learning more engaging for K-12 students.',
-    scenario:
-        'Online learning platforms often struggle to keep students engaged, leading to a decline in learning outcomes.',
-    description:
-        'We need creative ways to use augmented and virtual reality to create interactive and immersive educational experiences for children in K-12. This could involve virtual labs, historical reconstructions, or interactive storytelling.',
-    imgUrl:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQibeSIHzrXUV7nKofyJb_dgEKcLuuUrmQ8Cg&s',
 
-    // Image URL removed
-    timeStamp: DateTime.now().subtract(const Duration(days: 2)),
-    isCollab: true,
-    tags: ['Education', 'AR/VR', 'Online Learning'],
-    likeCount: 120,
-    dislikeCount: 3,
-    commentCount: 20,
-    challengeCount: 5,
-    collabrationsCount: 3,
-    views: 950,
-  ),
-  PostsModel(
-    userId: 'user_eve_202',
-    postId: 'post5',
-    topic: 'Environment',
-    problemStatement:
-        'Sustainable urban farming initiatives to combat food deserts in large cities.',
-    scenario:
-        'Many urban areas lack access to fresh, affordable produce, leading to poor health outcomes for residents.',
-    description:
-        'Brainstorming session for sustainable urban farming initiatives. We are looking for ideas on vertical farming, community gardens, and rooftop greenhouses that can be implemented in dense urban environments to improve food security.',
-    imgUrl:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7tnc8qjyt9Sqr9Mjgn77qrQ9h_DKTdsCPTg&s', // Image URL removed
-    timeStamp: DateTime.now().subtract(const Duration(days: 3)),
-    isCollab: false,
-    tags: ['Urban', 'Farming', 'Sustainability'],
-    likeCount: 90,
-    dislikeCount: 2,
-    commentCount: 15,
-    challengeCount: 4,
-    collabrationsCount: 2,
-    views: 700,
-  ),
+List<PostsModel> mockPosts = [
 ];
 
 final List<String> categories = [
@@ -142,6 +32,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  bool _isLoading = false;
   String _selectedCategory = 'All';
   String _selectedSort = 'Most Recent';
   List<PostsModel> _displayPosts = [];
@@ -156,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _voteStatus[post.postId] = '';
     }
     _applyFiltersAndSorting();
+    fetchPosts();
   }
 
   void _applyFiltersAndSorting() {
@@ -191,43 +83,93 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> fetchPosts() async {
+    try {
+      final user = Provider.of<UserProvider>(context, listen: false).user;
+      if (user == null){ 
+        _showSnack("Please sign in to view posts");
+        return;}
+      // debugPrint("Fetching posts for UID: ${widget.user.uid}");
+      final snapshot =
+          await FirebaseFirestore.instance
+              .collection('posts')
+              .where('userId', isNotEqualTo: user.uid)
+              // .orderBy('timeStamp', descending: true)
+              .get();
+
+      // debugPrint("Found ${snapshot.docs.length} posts");
+
+      setState(() {
+        mockPosts =
+            snapshot.docs.map((doc) => PostsModel.fromMap(doc.data())).toList();
+        _applyFiltersAndSorting();
+      });
+    } catch (e) {
+      debugPrint("Error fetching posts: $e");
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_isLoading && _displayPosts.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     return SafeArea(
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: PageStorage(
-          bucket: PageStorageBucket(),
-          child: ListView(
-            key: const PageStorageKey<String>('HomeScreenScrollPosition'),
-            controller: _scrollController,
-            padding: const EdgeInsets.all(12),
-            children: [
-              Column(),
-              const SizedBox(height: 12),
-              _buildDescription(),
-              const SizedBox(height: 12),
-              _buildFilterButtons(),
-              const SizedBox(height: 16),
-              _buildSortingOptions(),
-              const SizedBox(height: 16),
-              ..._displayPosts.map((post) {
-                String vote = _voteStatus[post.postId] ?? '';
-                return _buildChallengeCard(post, vote);
-              }),
-              if (_displayPosts.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24.0),
-                  child: Center(
-                    child: Text(
-                      'No challenges found for the selected filters.\nTry adjusting your category or sort options!',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
+      child: GestureDetector(
+        onHorizontalDragEnd: (details) {
+          if (details.primaryVelocity != null && details.primaryVelocity! < 0.5) {
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (context) => MessagesPage()));
+          }
+        },
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          body: PageStorage(
+            bucket: PageStorageBucket(),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                setState(() => _isLoading = true);
+                await fetchPosts();
+                setState(() => _isLoading = false);
+              },
+              child: ListView(
+                key: const PageStorageKey<String>('HomeScreenScrollPosition'),
+                controller: _scrollController,
+                padding: const EdgeInsets.all(12),
+                children: [
+                  Column(),
+                  const SizedBox(height: 12),
+                  _buildDescription(),
+                  const SizedBox(height: 12),
+                  _buildFilterButtons(),
+                  const SizedBox(height: 16),
+                  _buildSortingOptions(),
+                  const SizedBox(height: 16),
+                  ..._displayPosts.map((post) {
+                    String vote = _voteStatus[post.postId] ?? '';
+                    return _buildChallengeCard(post, vote);
+                  }),
+                  if (_displayPosts.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24.0),
+                      child: Center(
+                        child: Text(
+                          'No challenges found for the selected filters.\nTry adjusting your category or sort options!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              const SizedBox(height: 24.0),
-            ],
+                  const SizedBox(height: 24.0),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -361,10 +303,33 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      post.userId,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    FutureBuilder<DocumentSnapshot>(
+                      future:
+                          FirebaseFirestore.instance
+                              .collection('user')
+                              .doc(post.userId)
+                              .get(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Text('Loading...');
+                        }
+
+                        if (!snapshot.hasData || !snapshot.data!.exists) {
+                          return const Text('Unknown User');
+                        }
+
+                        final userData =
+                            snapshot.data!.data() as Map<String, dynamic>;
+                        final username = userData['name'] ?? 'No Name';
+
+                        return Text(
+                          username,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        );
+                      },
                     ),
+
                     Text(
                       post.problemStatement,
                       style: const TextStyle(

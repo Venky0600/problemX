@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:problemx/models/profile_models/user_model.dart';
+import 'package:problemx/screens/login_signup_screens/login_screen.dart';
 import 'package:problemx/widgets/profile_page_widgets/coding_profile_widgets.dart/coding_profiles.dart';
 import 'package:problemx/widgets/profile_page_widgets/details_widget.dart';
 import 'package:problemx/widgets/profile_page_widgets/overview_widget.dart';
@@ -215,6 +216,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           return Center(child: Text("Something went wrong: ${snapshot.error}"));
         }
         if (!snapshot.hasData || snapshot.data == null) {
+          Future.microtask((){
+            Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_)=>LoginScreen()));
+          });
           return Center(child: Text("User data not found"));
         }
         final user = snapshot.data!;

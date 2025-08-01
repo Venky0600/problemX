@@ -24,7 +24,7 @@ class _MessagesPageState extends State<MessagesPage> {
   final ScrollController _scrollController = ScrollController();
 
   // Mock messages list.
-  final List<ChatMessage> _messages = const [
+  final List<ChatMessage> _messages =  [
     ChatMessage(
       text:
           'Hello! I saw your post on AI and smart homes. I\'m interested in collaborating.',
@@ -58,7 +58,7 @@ class _MessagesPageState extends State<MessagesPage> {
   void initState() {
     super.initState();
     // Simulate a network delay for loading messages
-    Timer(const Duration(seconds: 2), () {
+    Timer(const Duration(microseconds: 2500), () {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -100,32 +100,38 @@ class _MessagesPageState extends State<MessagesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chat with Collaborator')),
-      body:
-          _isLoading
-              ? const Center(
-                child: CircularProgressIndicator(
-                  // The "rotating circle" to indicate loading
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.indigo),
-                ),
-              )
-              : Column(
-                children: [
-                  Expanded(
-                    child: ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.all(8.0),
-                      itemCount: _messages.length,
-                      itemBuilder: (context, index) {
-                        return _buildMessageBubble(_messages[index]);
-                      },
-                    ),
+    return GestureDetector(
+     onHorizontalDragEnd: (details) {
+        if (details.primaryVelocity != null && details.primaryVelocity! > 0) {
+          
+         Navigator.pop(context);}},
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Chat with Collaborator')),
+        body:
+            _isLoading
+                ? const Center(
+                  child: CircularProgressIndicator(
+                    // The "rotating circle" to indicate loading
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.indigo),
                   ),
-                  const Divider(height: 1.0),
-                  _buildTextComposer(),
-                ],
-              ),
+                )
+                : Column(
+                  children: [
+                    Expanded(
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.all(8.0),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) {
+                          return _buildMessageBubble(_messages[index]);
+                        },
+                      ),
+                    ),
+                    const Divider(height: 1.0),
+                    _buildTextComposer(),
+                  ],
+                ),
+      ),
     );
   }
 
@@ -203,7 +209,7 @@ class _MessagesPageState extends State<MessagesPage> {
           IconButton(
             icon: const Icon(Icons.attach_file),
             onPressed: () {
-              // TODO: Implement file attachment functionality
+              
             },
           ),
           Flexible(
@@ -217,7 +223,9 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
           IconButton(
             icon: const Icon(Icons.send),
-            onPressed: () => _handleSubmitted(_textController.text),
+            onPressed: () => setState(() {
+              _handleSubmitted(_textController.text);
+            }),
             color: Colors.indigo,
           ),
         ],
