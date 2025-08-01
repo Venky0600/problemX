@@ -35,15 +35,15 @@ class _PostPageWidgetState extends State<PostPageWidget> {
 
   Future<void> fetchPosts() async {
     try {
-      print("Fetching posts for UID: ${widget.user.uid}");
+      // debugPrint("Fetching posts for UID: ${widget.user.uid}");
       final snapshot =
           await FirebaseFirestore.instance
               .collection('posts')
               .where('userId', isEqualTo: widget.user.uid)
-              // .orderBy('timeStamp', descending: true)
+              .orderBy('timeStamp', descending: true)
               .get();
 
-      debugPrint("Found ${snapshot.docs.length} posts");
+      // debugPrint("Found ${snapshot.docs.length} posts");
 
       setState(() {
         posts =
