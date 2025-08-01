@@ -4,6 +4,8 @@ import 'package:problemx/pages/challenge_page/challenge_screen.dart';
 import 'package:problemx/pages/home_screen.dart';
 import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/pages/search_screen.dart';
+import 'package:problemx/screens/chat_notify/message_page.dart';
+import 'package:problemx/screens/chat_notify/notify_screen.dart';
 
 class BottomNavBar extends StatefulWidget {
   const BottomNavBar({super.key});
@@ -15,38 +17,65 @@ class BottomNavBar extends StatefulWidget {
 class _BottomNavBarState extends State<BottomNavBar> {
   int selectedindex = 0;
 
-  static const List _widgetOptions =  [
+  static const List _widgetOptions = [
     HomeScreen(),
     SearchScreen(),
     ChallangeScreen(),
     ProfileScreen(),
   ];
-  
+
   @override
   Widget build(BuildContext context) {
-    return  Scaffold(
-      backgroundColor: Colors.white,
+    return Scaffold(
       appBar: AppBar(
-        title: Text("PROBLEM-X"),
-      ),
-      body: Center(
-        child: _widgetOptions.elementAt(selectedindex),
-      ),
+        title: const Text('ProblemX'),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
+        actions: [
+          Badge(
+            child: IconButton(
+              icon: const Icon(Icons.notifications),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => NotificationScreen(notifications: []),
+                  ),
+                );
+                // Handle notification icon tap
+              },
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.chat),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (context) =>
+                          MessagesPage(), // Replace with actual chat user
+                ),
+              );
+              // Handle chat icon tap
+            },
+          ),
+        ],
+      ), // AppBar with title and icon theme
+      backgroundColor: Colors.white,
+      body: Center(child: _widgetOptions.elementAt(selectedindex)),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
           boxShadow: [
-            BoxShadow(
-              blurRadius: 20,
-              color: Colors.black.withOpacity(.1),
-            )
+            BoxShadow(blurRadius: 20, color: Colors.black.withOpacity(.1)),
           ],
         ),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 8),
             child: GNav(
-              
               rippleColor: Theme.of(context).colorScheme.primary,
               hoverColor: Colors.grey[100]!,
               gap: 8,
@@ -54,25 +83,15 @@ class _BottomNavBarState extends State<BottomNavBar> {
               iconSize: 24,
               padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               duration: Duration(milliseconds: 400),
-              tabBackgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.4),
+              tabBackgroundColor: Theme.of(
+                context,
+              ).colorScheme.primary.withOpacity(0.4),
               color: Colors.black,
               tabs: [
-                GButton(
-                  icon: Icons.home,
-                  text: 'Home',
-                ),
-                GButton(
-                  icon:Icons.search,
-                  text: 'Search',
-                ),
-                GButton(
-                  icon: Icons.track_changes,
-                  text: 'Challanges',
-                ),
-                GButton(
-                  icon: Icons.person,
-                  text: 'Profile',
-                ),
+                GButton(icon: Icons.home, text: 'Home'),
+                GButton(icon: Icons.search, text: 'Search'),
+                GButton(icon: Icons.track_changes, text: 'Challanges'),
+                GButton(icon: Icons.person, text: 'Profile'),
               ],
               selectedIndex: selectedindex,
               onTabChange: (index) {
