@@ -4,8 +4,8 @@ import 'package:problemx/pages/challenge_page/challenge_screen.dart';
 import 'package:problemx/pages/home_screen.dart';
 import 'package:problemx/pages/profile_page/profile_screen.dart';
 import 'package:problemx/pages/search_screen.dart';
-import 'package:problemx/screens/chat_notify/message_page.dart';
 import 'package:problemx/screens/chat_notify/notify_screen.dart';
+import 'package:problemx/screens/chat_notify/chatlist_page.dart';
 
 class BottomNavBar extends StatefulWidget {
   const BottomNavBar({super.key});
@@ -28,41 +28,42 @@ class _BottomNavBarState extends State<BottomNavBar> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ProblemX'),
+        title: const Text('ProblemX',style: TextStyle(fontWeight: FontWeight.bold),),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
         actions: [
-          Badge(
-            child: IconButton(
-              icon: const Icon(Icons.notifications),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => NotificationScreen(notifications: []),
-                  ),
-                );
-                // Handle notification icon tap
-              },
-            ),
-          ),
+          // Changed the order: Chat icon first
           IconButton(
             icon: const Icon(Icons.chat),
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder:
-                      (context) =>
-                          MessagesPage(), // Replace with actual chat user
+                  builder: (context) => const  ChatsListPage(),
                 ),
               );
-              // Handle chat icon tap
             },
           ),
+          // Notification icon with a badge
+          Badge(
+            label: const Text('1'), // Placeholder for notification count
+            child: IconButton(
+              icon: const Icon(Icons.notifications),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => NotificationScreen(notifications: const []),
+                  ),
+                );
+              },
+            ),
+          ),
+          // Added space at the end of the AppBar
+          const SizedBox(width: 8),
         ],
-      ), // AppBar with title and icon theme
+      ),
       backgroundColor: Colors.white,
       body: Center(child: _widgetOptions.elementAt(selectedindex)),
       bottomNavigationBar: Container(
@@ -81,16 +82,16 @@ class _BottomNavBarState extends State<BottomNavBar> {
               gap: 8,
               activeColor: Colors.black,
               iconSize: 24,
-              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              duration: Duration(milliseconds: 400),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              duration: const Duration(milliseconds: 400),
               tabBackgroundColor: Theme.of(
                 context,
               ).colorScheme.primary.withOpacity(0.4),
               color: Colors.black,
-              tabs: [
+              tabs: const [
                 GButton(icon: Icons.home, text: 'Home'),
                 GButton(icon: Icons.search, text: 'Search'),
-                GButton(icon: Icons.track_changes, text: 'Challanges'),
+                GButton(icon: Icons.track_changes, text: 'Challenges'),
                 GButton(icon: Icons.person, text: 'Profile'),
               ],
               selectedIndex: selectedindex,
