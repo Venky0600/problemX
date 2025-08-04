@@ -1,6 +1,6 @@
 // lib/screens/chat_notification/chat_screen.dart
 import 'package:flutter/material.dart';
-import 'package:problemx/screens/chat_notify/message_page.dart'; // Import the model
+// Import the model
 
 class ChatScreen extends StatelessWidget {
   final chatUser;

@@ -2,14 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:problemx/models/home_post_model.dart';
 import 'package:problemx/providers/user_provider.dart';
-import 'package:problemx/screens/chat_notify/message_page.dart';
 import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-// Mock data with empty imgUrl to allow user to add their own
-
-List<PostsModel> mockPosts = [
-];
+List<PostsModel> mockPosts = [];
 
 final List<String> categories = [
   'All',
@@ -23,6 +19,7 @@ final List<String> sortOptions = [
   'Most Popular',
   'Most Collaborated',
 ];
+Set<String> _challengedPostIds = {};
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -73,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
         break;
       case 'Most Recent':
         filteredAndSortedPosts.sort(
-          (a, b) => b.timeStamp.compareTo(a.timeStamp),
+          (a, b) => b.timeStamp.compareTo(b.timeStamp),
         );
         break;
     }
@@ -86,18 +83,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> fetchPosts() async {
     try {
       final user = Provider.of<UserProvider>(context, listen: false).user;
-      if (user == null){ 
+      if (user == null) {
         _showSnack("Please sign in to view posts");
-        return;}
-      // debugPrint("Fetching posts for UID: ${widget.user.uid}");
+        return;
+      }
       final snapshot =
           await FirebaseFirestore.instance
               .collection('posts')
               .where('userId', isNotEqualTo: user.uid)
-              // .orderBy('timeStamp', descending: true)
               .get();
-
-      // debugPrint("Found ${snapshot.docs.length} posts");
 
       setState(() {
         mockPosts =
@@ -120,55 +114,46 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return SafeArea(
-      child: GestureDetector(
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity != null && details.primaryVelocity! < 0.5) {
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (context) => MessagesPage()));
-          }
-        },
-        child: Scaffold(
-          backgroundColor: Colors.white,
-          body: PageStorage(
-            bucket: PageStorageBucket(),
-            child: RefreshIndicator(
-              onRefresh: () async {
-                setState(() => _isLoading = true);
-                await fetchPosts();
-                setState(() => _isLoading = false);
-              },
-              child: ListView(
-                key: const PageStorageKey<String>('HomeScreenScrollPosition'),
-                controller: _scrollController,
-                padding: const EdgeInsets.all(12),
-                children: [
-                  Column(),
-                  const SizedBox(height: 12),
-                  _buildDescription(),
-                  const SizedBox(height: 12),
-                  _buildFilterButtons(),
-                  const SizedBox(height: 16),
-                  _buildSortingOptions(),
-                  const SizedBox(height: 16),
-                  ..._displayPosts.map((post) {
-                    String vote = _voteStatus[post.postId] ?? '';
-                    return _buildChallengeCard(post, vote);
-                  }),
-                  if (_displayPosts.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24.0),
-                      child: Center(
-                        child: Text(
-                          'No challenges found for the selected filters.\nTry adjusting your category or sort options!',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: PageStorage(
+          bucket: PageStorageBucket(),
+          child: RefreshIndicator(
+            onRefresh: () async {
+              setState(() => _isLoading = true);
+              await fetchPosts();
+              setState(() => _isLoading = false);
+            },
+            child: ListView(
+              key: const PageStorageKey<String>('HomeScreenScrollPosition'),
+              controller: _scrollController,
+              padding: const EdgeInsets.all(12),
+              children: [
+                Column(),
+                const SizedBox(height: 12),
+                _buildDescription(),
+                const SizedBox(height: 12),
+                _buildFilterButtons(),
+                const SizedBox(height: 16),
+                _buildSortingOptions(),
+                const SizedBox(height: 16),
+                ..._displayPosts.map((post) {
+                  String vote = _voteStatus[post.postId] ?? '';
+                  return _buildChallengeCard(post, vote);
+                }),
+                if (_displayPosts.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(24.0),
+                    child: Center(
+                      child: Text(
+                        'No challenges found for the selected filters.\nTry adjusting your category or sort options!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
                       ),
                     ),
-                  const SizedBox(height: 24.0),
-                ],
-              ),
+                  ),
+                const SizedBox(height: 24.0),
+              ],
             ),
           ),
         ),
@@ -179,270 +164,329 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildDescription() {
     return const Text(
       'Discover complex problems that need innovative solutions. Vote, challenge, and collaborate with experts worldwide.',
-      style: TextStyle(fontSize: 16.0, color: Colors.black54, height: 1.5),
+      style: TextStyle(
+        fontSize: 16.0,
+        fontWeight: FontWeight.w300,
+        color: Colors.black,
+        height: 1.5,
+      ),
     );
   }
 
   Widget _buildFilterButtons() {
-    return Wrap(
-      spacing: 12.0,
-      runSpacing: 12.0,
-      children:
-          categories.map((category) {
-            bool isSelected = _selectedCategory == category;
-            return ChoiceChip(
-              label: Text(category),
-              selected: isSelected,
-              selectedColor: Colors.indigo[600],
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : Colors.grey[800],
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              ),
-              backgroundColor: Colors.grey[200],
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.0),
-              ),
-              onSelected: (selected) {
-                setState(() {
-                  _selectedCategory = category;
-                  _applyFiltersAndSorting();
-                });
-                _showSnack('Filter "$category" selected!');
-              },
-              avatar:
-                  isSelected
-                      ? const Icon(Icons.check, color: Colors.white, size: 16.0)
-                      : null,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 8.0,
-              ),
-            );
-          }).toList(),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children:
+            categories.map((category) {
+              bool isSelected = _selectedCategory == category;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: ChoiceChip(
+                  label: Text(category),
+                  selected: isSelected,
+                  selectedColor: Colors.indigo[600],
+                  labelStyle: TextStyle(
+                    color: isSelected ? Colors.white : Colors.grey[800],
+                    fontWeight:
+                        isSelected ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                  backgroundColor: Colors.grey[200],
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20.0),
+                  ),
+                  onSelected: (selected) {
+                    setState(() {
+                      _selectedCategory = category;
+                      _applyFiltersAndSorting();
+                    });
+                  },
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
+                ),
+              );
+            }).toList(),
+      ),
     );
   }
 
   Widget _buildSortingOptions() {
-    return Wrap(
-      spacing: 20.0,
-      runSpacing: 10.0,
-      children:
-          sortOptions.map((option) {
-            bool isSelected = _selectedSort == option;
-            IconData iconData;
-            switch (option) {
-              case 'Most Recent':
-                iconData = Icons.access_time;
-                break;
-              case 'Most Popular':
-                iconData = Icons.bar_chart;
-                break;
-              case 'Most Collaborated':
-                iconData = Icons.people_outline;
-                break;
-              default:
-                iconData = Icons.sort;
-            }
+    return SizedBox(
+      height: 48, 
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children:
+              sortOptions.map((option) {
+                bool isSelected = _selectedSort == option;
 
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedSort = option;
-                  _applyFiltersAndSorting();
-                });
-                _showSnack('Sorting by "$option"');
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    iconData,
-                    color: isSelected ? Colors.indigo[600] : Colors.grey[600],
-                    size: 20.0,
-                  ),
-                  const SizedBox(width: 6.0),
-                  Text(
-                    option,
-                    style: TextStyle(
-                      fontSize: 15.0,
-                      color: isSelected ? Colors.indigo[800] : Colors.grey[700],
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.normal,
+                IconData iconData;
+                switch (option) {
+                  case 'Most Recent':
+                    iconData = Icons.access_time;
+                    break;
+                  case 'Most Popular':
+                    iconData = Icons.bar_chart;
+                    break;
+                  case 'Most Collaborated':
+                    iconData = Icons.people_outline;
+                    break;
+                  default:
+                    iconData = Icons.sort;
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 16.0),
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedSort = option;
+                        _applyFiltersAndSorting();
+                      });
+                      _showSnack('Sorting by "$option"');
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          iconData,
+                          color:
+                              isSelected
+                                  ? Colors.indigo[600]
+                                  : Colors.grey[600],
+                          size: 20.0,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          option,
+                          style: TextStyle(
+                            fontSize: 15.0,
+                            color:
+                                isSelected
+                                    ? Colors.indigo[800]
+                                    : Colors.grey[700],
+                            fontWeight:
+                                isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            );
-          }).toList(),
+                );
+              }).toList(),
+        ),
+      ),
     );
   }
 
   Widget _buildChallengeCard(PostsModel post, String currentVoteStatus) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.blueAccent),
-        borderRadius: BorderRadius.circular(12),
-        color: Colors.white,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return FutureBuilder<DocumentSnapshot>(
+      future:
+          FirebaseFirestore.instance.collection('user').doc(post.userId).get(),
+      builder: (context, snapshot) {
+        String username = 'Unknown User';
+        String avatarLetter = 'U';
+
+        if (snapshot.connectionState == ConnectionState.done &&
+            snapshot.hasData &&
+            snapshot.data!.exists) {
+          final userData = snapshot.data!.data() as Map<String, dynamic>;
+          username = userData['name'] ?? 'No Name';
+          avatarLetter =
+              username.isNotEmpty
+                  ? username.substring(0, 1).toUpperCase()
+                  : 'N';
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.blueAccent),
+            borderRadius: BorderRadius.circular(12),
+            color: Colors.white,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
-                backgroundColor: Colors.grey,
-                child: Text(
-                  post.userId.substring(0, 1),
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FutureBuilder<DocumentSnapshot>(
-                      future:
-                          FirebaseFirestore.instance
-                              .collection('user')
-                              .doc(post.userId)
-                              .get(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Text('Loading...');
-                        }
-
-                        if (!snapshot.hasData || !snapshot.data!.exists) {
-                          return const Text('Unknown User');
-                        }
-
-                        final userData =
-                            snapshot.data!.data() as Map<String, dynamic>;
-                        final username = userData['name'] ?? 'No Name';
-
-                        return Text(
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Colors.grey,
+                    child: Text(
+                      avatarLetter,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
                           username,
                           style: const TextStyle(fontWeight: FontWeight.bold),
-                        );
-                      },
-                    ),
-
-                    Text(
-                      post.problemStatement,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade200,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(post.topic, style: const TextStyle(fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (post.tags != null && post.tags!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10.0),
-              child: Wrap(
-                spacing: 8.0,
-                runSpacing: 8.0,
-                children:
-                    post.tags!.map((tag) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.purple.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          tag,
+                        Text(
+                          post.problemStatement,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.purple,
+                            color: Colors.black54,
                           ),
                         ),
-                      );
-                    }).toList(),
-              ),
-            ),
-          Text(
-            post.description,
-            style: const TextStyle(fontSize: 14, color: Colors.black87),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Scenario: ${post.scenario}',
-            style: const TextStyle(
-              fontSize: 14,
-              color: Colors.black54,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-          const SizedBox(height: 10),
-          _buildPostImage(post.imgUrl),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(
-                timeago.format(post.timeStamp),
-                style: const TextStyle(fontSize: 12, color: Colors.black87),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                '${post.views} views',
-                style: const TextStyle(fontSize: 12, color: Colors.black87),
-              ),
-              const SizedBox(width: 10),
-              if (post.isCollab)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                      ],
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade100,
-                    borderRadius: BorderRadius.circular(10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade200,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      post.topic,
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ),
-                  child: const Text(
-                    'Open for Collab',
-                    style: TextStyle(color: Colors.green, fontSize: 12),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (post.tags != null && post.tags!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10.0),
+                  child: Wrap(
+                    spacing: 8.0,
+                    runSpacing: 8.0,
+                    children:
+                        post.tags!.map((tag) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.purple.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              tag,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.purple,
+                              ),
+                            ),
+                          );
+                        }).toList(),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8.0,
-            runSpacing: 8.0,
-            children: [
-              _buildVoteButtons(
-                post.postId,
-                post.likeCount,
-                post.dislikeCount,
-                currentVoteStatus,
+              Text(
+                post.description,
+                style: const TextStyle(fontSize: 14, color: Colors.black87),
               ),
-              _buildActionButtons(post),
+              const SizedBox(height: 10),
+              Text(
+                'Scenario: ${post.scenario}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Colors.black54,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+              const SizedBox(height: 10),
+              _buildPostImage(post.imgUrl),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    timeago.format(post.timeStamp),
+                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${post.views} views',
+                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                  const SizedBox(width: 10),
+                  if (post.isCollab)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade100,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Open for Collab',
+                        style: TextStyle(color: Colors.green, fontSize: 12),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  // Vote Buttons
+                  _buildVoteButtons(
+                    post.postId,
+                    post.likeCount,
+                    post.dislikeCount,
+                    currentVoteStatus,
+                  ),
+
+                  // Comment Button
+                  _buildActionButton(
+                    icon: Icons.comment_outlined,
+                    label: '${post.commentCount}',
+                    onTap: () => _showCommentsBottomSheet(context, post.userId),
+                  ),
+
+                  // Challenge Button
+                  _buildActionButton(
+                    icon:
+                        _challengedPostIds.contains(post.postId)
+                            ? Icons.shield
+                            : Icons.shield_outlined,
+                    label: '${post.challengeCount}',
+                    color: Colors.deepPurple,
+                    onTap: () {
+                      setState(() {
+                        if (_challengedPostIds.contains(post.postId)) {
+                          _challengedPostIds.remove(post.postId);
+                          post.challengeCount -= 1;
+                          _showSnack('Challenge removed');
+                        } else {
+                          _challengedPostIds.add(post.postId);
+                          post.challengeCount += 1;
+                          _showSnack('You challenged ${post.userId}');
+                        }
+                      });
+                    },
+                  ),
+
+                  // Collaborate Button
+                  _buildActionButton(
+                    icon: Icons.group_outlined,
+                    label: '${post.collabrationsCount}',
+                    color: Colors.blue,
+                    onTap: () => _showCollabDialog(post.userId),
+                  ),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -556,57 +600,33 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildActionButtons(PostsModel post) {
-    return Wrap(
-      spacing: 8.0,
-      runSpacing: 8.0,
-      children: [
-        TextButton.icon(
-          onPressed: () => _showCommentsBottomSheet(context, post.userId),
-          icon: const Icon(Icons.comment, size: 16),
-          label: Text('${post.commentCount}'),
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color color = Colors.grey,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                color: color,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
-        TextButton.icon(
-          onPressed: () {
-            setState(() {
-              post.challengeCount += 1;
-            });
-            _showSnack('You challenged ${post.userId}');
-          },
-          icon: const Icon(
-            Icons.shield_outlined,
-            size: 16,
-            color: Colors.deepPurple,
-          ),
-          label: Text(
-            '${post.challengeCount}',
-            style: const TextStyle(color: Colors.deepPurple),
-          ),
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        ),
-        TextButton.icon(
-          onPressed: () => _showCollabDialog(post.userId),
-          icon: const Icon(Icons.group, size: 16, color: Colors.blue),
-          label: Text(
-            '${post.collabrationsCount}',
-            style: const TextStyle(color: Colors.blue),
-          ),
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -691,7 +711,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showSnack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
   }
 
   void _showCollabDialog(String name) {
