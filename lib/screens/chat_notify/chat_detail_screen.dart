@@ -1,146 +1,41 @@
 // lib/screens/chat_notification/chat_detail_screen.dart
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // A simple model for individual chat messages
 class ChatMessage {
-  final String
-  senderId; // ID of the sender (e.g., current user's ID or participant's ID)
+  final String senderId;
   final String text;
   final DateTime timestamp;
-  final bool isMe; // True if the message is from the current user
 
   ChatMessage({
     required this.senderId,
     required this.text,
     required this.timestamp,
-    required this.isMe,
   });
 
-  // Optional: Add toMap() and fromMap() for Firebase integration
-  Map<String, dynamic> toMap() {
-    return {
-      'senderId': senderId,
-      'text': text,
-      'timestamp':
-          timestamp
-              .toIso8601String(), // Or Timestamp.fromDate(timestamp) for Firestore
-      'isMe':
-          isMe, // This might be derived on the client-side based on current user's ID
-    };
-  }
-
+  // Convert a Firestore document to a ChatMessage object
   factory ChatMessage.fromMap(Map<String, dynamic> map) {
     return ChatMessage(
       senderId: map['senderId'] as String,
       text: map['text'] as String,
-      timestamp: DateTime.parse(
-        map['timestamp'] as String,
-      ), // Or (map['timestamp'] as Timestamp).toDate()
-      isMe:
-          map['isMe'] as bool, // This would typically be determined client-side
+      timestamp: (map['timestamp'] as Timestamp).toDate(),
     );
+  }
+
+  // Convert the ChatMessage object to a Firestore document
+  Map<String, dynamic> toMap() {
+    return {
+      'senderId': senderId,
+      'text': text,
+      'timestamp': Timestamp.fromDate(timestamp),
+    };
   }
 }
 
-// Mock messages organized by chatId (conversation ID)
-// In a real app, this data would be fetched from Firebase based on chatId.
-final Map<String, List<ChatMessage>> mockChatMessagesByChatId = {
-  'chat_001': [
-    // Messages for Alice Johnson
-    ChatMessage(
-      senderId: 'user123', // Current user
-      text:
-          'Hi Alice! Regarding the smart home AI project, I had a thought about the data collection phase.',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-      isMe: true,
-    ),
-    ChatMessage(
-      senderId: 'alice456', // Alice's ID from mockConversations in MessagesPage
-      text: 'Oh, interesting! What were you thinking?',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 8)),
-      isMe: false,
-    ),
-    ChatMessage(
-      senderId: 'user123',
-      text:
-          'I believe we should focus on anonymized energy consumption patterns first, rather than individual appliance data, to ensure privacy.',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
-      isMe: true,
-    ),
-    ChatMessage(
-      senderId: 'alice456',
-      text:
-          'That\'s a valid point. Privacy is crucial. Let\'s make sure we incorporate that into the initial design document.',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 2)),
-      isMe: false,
-    ),
-    ChatMessage(
-      senderId: 'user123',
-      text:
-          'Sounds good! I\'ll draft some points and send them over later today.',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 1)),
-      isMe: true,
-    ),
-  ],
-  'chat_002': [
-    // Messages for Bob Williams
-    ChatMessage(
-      senderId: 'bob789', // Bob's ID
-      text:
-          'Hey! I\'ve sent you the updated proposal document. Let me know your thoughts.',
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      isMe: false,
-    ),
-    ChatMessage(
-      senderId: 'user123',
-      text: 'Got it, thanks! I\'ll review it this afternoon.',
-      timestamp: DateTime.now().subtract(const Duration(hours: 1, minutes: 50)),
-      isMe: true,
-    ),
-  ],
-  'chat_003': [
-    // Messages for Project Team Alpha (Group Chat)
-    ChatMessage(
-      senderId: 'carol101', // Carol
-      text:
-          'Hi team! Can you review the latest changes by tomorrow? It\'s for the final submission.',
-      timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      isMe: false,
-    ),
-    ChatMessage(
-      senderId: 'user123',
-      text: 'Sure, I\'ll get on it first thing in the morning.',
-      timestamp: DateTime.now().subtract(const Duration(days: 1, hours: 2)),
-      isMe: true,
-    ),
-    ChatMessage(
-      senderId: 'dave202', // Dave
-      text: 'I\'ll also take a look. Will send my comments by end of day.',
-      timestamp: DateTime.now().subtract(const Duration(days: 1, hours: 1)),
-      isMe: false,
-    ),
-  ],
-  'chat_004': [
-    // Messages for David Lee
-    ChatMessage(
-      senderId: 'david333', // David
-      text:
-          'Thanks for the feedback on the environmental project! It was very helpful.',
-      timestamp: DateTime.now().subtract(const Duration(days: 3)),
-      isMe: false,
-    ),
-    ChatMessage(
-      senderId: 'user123',
-      text: 'You\'re welcome! Glad I could help.',
-      timestamp: DateTime.now().subtract(const Duration(days: 3, hours: 1)),
-      isMe: true,
-    ),
-  ],
-};
-
 class ChatDetailScreen extends StatefulWidget {
   final String participantName;
-  final String participantId; // This is now the chatId
+  final String participantId; // This is the ID of the person you are chatting with
 
   const ChatDetailScreen({
     super.key,
@@ -155,23 +50,10 @@ class ChatDetailScreen extends StatefulWidget {
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  List<ChatMessage> _messages =
-      []; // This will now hold messages specific to the chat
 
-  @override
-  void initState() {
-    super.initState();
-    // Load messages specific to the participantId (which is the chatId)
-    _messages = List.from(mockChatMessagesByChatId[widget.participantId] ?? []);
-
-    // Scroll to the bottom after the first frame is rendered
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        // Check if controller is attached
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-      }
-    });
-  }
+  // You will need to get the current user's ID
+  // For now, let's use a placeholder.
+  final String _currentUserId = 'user123'; // Replace with your actual current user ID
 
   @override
   void dispose() {
@@ -180,23 +62,38 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     super.dispose();
   }
 
-  void _sendMessage() {
+  void _sendMessage() async {
     if (_messageController.text.trim().isEmpty) return;
 
     final newMessage = ChatMessage(
-      senderId: 'user123', // Assuming 'user123' is the current user's ID
+      senderId: _currentUserId,
       text: _messageController.text.trim(),
       timestamp: DateTime.now(),
-      isMe: true,
     );
 
-    setState(() {
-      _messages.add(newMessage);
-      _messageController.clear();
-    });
+    // Get a reference to the chat document
+    // We will use a consistent naming convention for chat IDs
+    // to ensure both users access the same chat.
+    final chatCollection = FirebaseFirestore.instance.collection('chats');
+    final chatId = _getChatId(_currentUserId, widget.participantId);
 
-    // Scroll to the bottom to show the new message
-    // Use WidgetsBinding.instance.addPostFrameCallback to ensure layout is updated
+    try {
+      // Add the new message to the 'messages' subcollection
+      await chatCollection.doc(chatId).collection('messages').add(newMessage.toMap());
+      _messageController.clear();
+      _scrollToBottom();
+    } catch (e) {
+      // Handle any errors here (e.g., show a snackbar)
+      print('Error sending message: $e');
+    }
+  }
+
+  // Helper to create a consistent chat ID between two users
+  String _getChatId(String user1, String user2) {
+    return user1.hashCode <= user2.hashCode ? '$user1-$user2' : '$user2-$user1';
+  }
+
+  void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -206,45 +103,33 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         );
       }
     });
-
-    // In a real app, you would send this message to Firebase here.
-    // Example: FirebaseFirestore.instance.collection('chats').doc(widget.participantId).collection('messages').add(newMessage.toMap());
   }
 
-  // Helper to format message timestamp
   String _formatMessageTime(DateTime timestamp) {
+    // This helper function is fine as it is.
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final messageDate = DateTime(
-      timestamp.year,
-      timestamp.month,
-      timestamp.day,
-    );
+    final messageDate = DateTime(timestamp.year, timestamp.month, timestamp.day);
 
     if (messageDate.isAtSameMomentAs(today)) {
-      return TimeOfDay.fromDateTime(
-        timestamp,
-      ).format(context); // e.g., "10:30 AM"
-    } else if (messageDate.isAtSameMomentAs(
-      today.subtract(const Duration(days: 1)),
-    )) {
+      return TimeOfDay.fromDateTime(timestamp).format(context);
+    } else if (messageDate.isAtSameMomentAs(today.subtract(const Duration(days: 1)))) {
       return 'Yesterday ${TimeOfDay.fromDateTime(timestamp).format(context)}';
     } else {
-      return '${timestamp.day}/${timestamp.month}/${timestamp.year} ${TimeOfDay.fromDateTime(timestamp).format(context)}'; // e.g., "25/07/2025 10:30 AM"
+      return '${timestamp.day}/${timestamp.month}/${timestamp.year} ${TimeOfDay.fromDateTime(timestamp).format(context)}';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final chatId = _getChatId(_currentUserId, widget.participantId);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF0F2F5),
       appBar: AppBar(
         title: Text(
           widget.participantName,
-          style: const TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -253,64 +138,80 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(8.0),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final message = _messages[index];
-                return Align(
-                  alignment:
-                      message.isMe
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(
-                      vertical: 4.0,
-                      horizontal: 8.0,
-                    ),
-                    padding: const EdgeInsets.all(12.0),
-                    decoration: BoxDecoration(
-                      color: message.isMe ? Colors.indigo[100] : Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(16),
-                        topRight: const Radius.circular(16),
-                        bottomLeft: Radius.circular(message.isMe ? 16 : 4),
-                        bottomRight: Radius.circular(message.isMe ? 4 : 16),
+            // StreamBuilder to listen for messages in real-time
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('chats')
+                  .doc(chatId)
+                  .collection('messages')
+                  .orderBy('timestamp', descending: false)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                  return const Center(child: Text('Say hi to start the conversation!'));
+                }
+
+                // Scroll to bottom after the first load and new messages
+                WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+
+                final messages = snapshot.data!.docs;
+
+                return ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(8.0),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final message = ChatMessage.fromMap(messages[index].data() as Map<String, dynamic>);
+                    final isMe = message.senderId == _currentUserId;
+
+                    return Align(
+                      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
+                        padding: const EdgeInsets.all(12.0),
+                        decoration: BoxDecoration(
+                          color: isMe ? Colors.indigo[100] : Colors.white,
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isMe ? 16 : 4),
+                            bottomRight: Radius.circular(isMe ? 4 : 16),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.grey.withOpacity(0.1),
+                              spreadRadius: 1,
+                              blurRadius: 3,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              message.text,
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _formatMessageTime(message.timestamp),
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.grey.withOpacity(0.1),
-                          spreadRadius: 1,
-                          blurRadius: 3,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                          message.isMe
-                              ? CrossAxisAlignment.end
-                              : CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          message.text,
-                          style: const TextStyle(
-                            color: Colors.black87,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _formatMessageTime(message.timestamp),
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                    );
+                  },
                 );
               },
             ),

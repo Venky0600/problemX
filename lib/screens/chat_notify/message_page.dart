@@ -1,4 +1,3 @@
-// lib/screens/chat_notification/message_page.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -12,7 +11,10 @@ class ChatMessage {
 }
 
 class MessagesPage extends StatefulWidget {
-  const MessagesPage({super.key});
+  // Now requires a chatUserId to know which conversation to load
+  final String chatUserId;
+
+  const MessagesPage({super.key, required this.chatUserId});
 
   @override
   State<MessagesPage> createState() => _MessagesPageState();
@@ -23,47 +25,40 @@ class _MessagesPageState extends State<MessagesPage> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  // Mock messages list.
-  final List<ChatMessage> _messages =  [
-    ChatMessage(
-      text:
-          'Hello! I saw your post on AI and smart homes. I\'m interested in collaborating.',
-      isMe: false,
-    ),
-    ChatMessage(
-      text:
-          'That\'s great! I\'d love to discuss it further. What\'s your area of expertise?',
-      isMe: true,
-    ),
-    ChatMessage(
-      text:
-          'I\'m a machine learning engineer. I have some ideas for a predictive model.',
-      isMe: false,
-    ),
-    ChatMessage(
-      text:
-          'That sounds perfect. Here is a sample of the data architecture I was thinking of using.',
-      isMe: true,
-    ),
-    ChatMessage(
-      text: '', // A message with only an image
-      isMe: true,
-      // Using a placeholder image for the demonstration. In a real app, you would use Image.network(imageUrl).
-      imageUrl:
-          'https://placehold.co/400x200/223355/white?text=Data+Architecture',
-    ),
-  ];
+  // This list will be populated with real messages from your database
+  final List<ChatMessage> _messages = [];
+
+  // This will be your real-time data stream subscription
+  StreamSubscription? _chatStreamSubscription;
 
   @override
   void initState() {
     super.initState();
-    // Simulate a network delay for loading messages
-    Timer(const Duration(microseconds: 2500), () {
+    // This is where you would start listening to your chat stream.
+    // Example: fetchMessagesForUser(widget.chatUserId);
+    // For now, we'll just simulate loading to show the UI works.
+    _simulateLoading();
+  }
+
+  void _simulateLoading() {
+    Timer(const Duration(milliseconds: 1500), () {
       if (mounted) {
         setState(() {
           _isLoading = false;
+          // You will add your real messages to the _messages list here
+          // For now, let's add some placeholder messages.
+          _messages.addAll([
+            ChatMessage(
+              text:
+                  'Hello! This is a real chat with user ID: ${widget.chatUserId}',
+              isMe: false,
+            ),
+            ChatMessage(
+              text: 'This is my reply!',
+              isMe: true,
+            ),
+          ]);
         });
-        // Scroll to the bottom after messages are loaded
         _scrollToBottom();
       }
     });
@@ -84,15 +79,16 @@ class _MessagesPageState extends State<MessagesPage> {
     if (text.isEmpty) return;
     _textController.clear();
     setState(() {
-      // Add the new message to the list (as if sent by the user)
+      // Here, you will send the message to your database
+      // and then add it to the local list for an instant UI update.
       _messages.add(ChatMessage(text: text, isMe: true));
     });
-    // Scroll to the bottom to show the new message
     _scrollToBottom();
   }
 
   @override
   void dispose() {
+    _chatStreamSubscription?.cancel(); // Cancel the stream subscription
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -100,38 +96,33 @@ class _MessagesPageState extends State<MessagesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-     onHorizontalDragEnd: (details) {
-        if (details.primaryVelocity != null && details.primaryVelocity! > 0) {
-          
-         Navigator.pop(context);}},
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Chat with Collaborator')),
-        body:
-            _isLoading
-                ? const Center(
-                  child: CircularProgressIndicator(
-                    // The "rotating circle" to indicate loading
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.indigo),
-                  ),
-                )
-                : Column(
-                  children: [
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(8.0),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          return _buildMessageBubble(_messages[index]);
-                        },
-                      ),
-                    ),
-                    const Divider(height: 1.0),
-                    _buildTextComposer(),
-                  ],
-                ),
+    return Scaffold(
+      appBar: AppBar(
+        // Now the title is dynamic based on the user
+        title: Text('Chat with ${widget.chatUserId}'),
       ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.indigo),
+              ),
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(8.0),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      return _buildMessageBubble(_messages[index]);
+                    },
+                  ),
+                ),
+                const Divider(height: 1.0),
+                _buildTextComposer(),
+              ],
+            ),
     );
   }
 
@@ -150,13 +141,9 @@ class _MessagesPageState extends State<MessagesPage> {
             topLeft: const Radius.circular(16.0),
             topRight: const Radius.circular(16.0),
             bottomLeft:
-                message.isMe
-                    ? const Radius.circular(16.0)
-                    : const Radius.circular(4.0),
+                message.isMe ? const Radius.circular(16.0) : const Radius.circular(4.0),
             bottomRight:
-                message.isMe
-                    ? const Radius.circular(4.0)
-                    : const Radius.circular(16.0),
+                message.isMe ? const Radius.circular(4.0) : const Radius.circular(16.0),
           ),
         ),
         child: Column(
@@ -178,16 +165,14 @@ class _MessagesPageState extends State<MessagesPage> {
                       if (loadingProgress == null) return child;
                       return Center(
                         child: CircularProgressIndicator(
-                          value:
-                              loadingProgress.expectedTotalBytes != null
-                                  ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
-                                  : null,
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                                  loadingProgress.expectedTotalBytes!
+                              : null,
                         ),
                       );
                     },
-                    errorBuilder:
-                        (context, error, stackTrace) => const Icon(Icons.error),
+                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.error),
                   ),
                 ),
               ),
@@ -209,7 +194,7 @@ class _MessagesPageState extends State<MessagesPage> {
           IconButton(
             icon: const Icon(Icons.attach_file),
             onPressed: () {
-              
+              // TODO: Implement file attachment logic here
             },
           ),
           Flexible(
@@ -223,9 +208,7 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
           IconButton(
             icon: const Icon(Icons.send),
-            onPressed: () => setState(() {
-              _handleSubmitted(_textController.text);
-            }),
+            onPressed: () => _handleSubmitted(_textController.text),
             color: Colors.indigo,
           ),
         ],
