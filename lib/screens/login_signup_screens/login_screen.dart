@@ -112,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(height: 20),
                   TextFieldWidget(
                     controller: passwordController,
-                    hint: "Alice@45678",
+                    hint: "Password",
                     label: "PASSWORD",
                     validate: check,
                     obscureText: _obscurePassword,
@@ -121,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         _obscurePassword
                             ? Icons.visibility_off
                             : Icons.visibility,
-                        color: Colors.grey,
+                        color: Colors.black87,
                       ),
                       onPressed: () {
                         setState(() {

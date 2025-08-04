@@ -248,10 +248,7 @@ class __Challange_screenState extends State<ChallangeScreen> {
                                       15,
                                     ),
                                   ),
-                                  child: SizedBox(
-                                    height: 670,
-                                    width: double.infinity,
-
+                                  child: SingleChildScrollView(
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
@@ -325,7 +322,7 @@ class __Challange_screenState extends State<ChallangeScreen> {
                                               20,
                                             ),
                                             menuWidth: double.infinity,
-
+                                    
                                             value: selectedsubject,
                                             hint: Text(selectedsubject),
                                             isExpanded: true,
@@ -373,7 +370,7 @@ class __Challange_screenState extends State<ChallangeScreen> {
                                               borderRadius:
                                                   BorderRadius.circular(20),
                                               menuWidth: double.infinity,
-
+                                    
                                               value: selectedlevel,
                                               hint: Text(selectedlevel),
                                               isExpanded: true,
@@ -419,6 +416,7 @@ class __Challange_screenState extends State<ChallangeScreen> {
                                                     BorderRadius.circular(15),
                                               ),
                                               hintText:"Provide context, what you've tried,specific areas where you need help...",
+                                              hintStyle: TextStyle(color: Colors.grey),
                                               label: Row(
                                                 children: [
                                                   SizedBox(
@@ -453,10 +451,15 @@ class __Challange_screenState extends State<ChallangeScreen> {
                                               Expanded(
                                                 child: SizedBox(
                                                   height: 40,
-                                                  child: ElevatedButton(
-                                                    onPressed: () {},
-                                                    child: Text(
-                                                      "Post Question",
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(8.0),
+                                                    child: ElevatedButton(
+                                                      onPressed: () {},
+                                                      child: Center(
+                                                        child: Text(
+                                                          "Post Question",
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
@@ -465,13 +468,16 @@ class __Challange_screenState extends State<ChallangeScreen> {
                                               Expanded(
                                                 child: SizedBox(
                                                   height: 40,
-                                                  child: ElevatedButton(
-                                                    onPressed: () {
-                                                      Navigator.of(
-                                                        context,
-                                                      ).pop();
-                                                    },
-                                                    child: Text("Cancel"),
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(8.0),
+                                                    child: ElevatedButton(
+                                                      onPressed: () {
+                                                        Navigator.of(
+                                                          context,
+                                                        ).pop();
+                                                      },
+                                                      child: Center(child: Text("Cancel")),
+                                                    ),
                                                   ),
                                                 ),
                                               ),

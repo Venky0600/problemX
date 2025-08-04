@@ -71,7 +71,9 @@ class _PostPageWidgetState extends State<PostPageWidget> {
     "Technology",
     "Health Care",
     "Social Impact",
+    "Agriculture",
     "IOT",
+    "Others"
   ];
 
   void _resetForm() {
@@ -888,9 +890,9 @@ class _PostPageWidgetState extends State<PostPageWidget> {
 
                   SizedBox(width: 12),
 
-                  if (!isCollab)
-                    GestureDetector(
-                      onTap: () {
+                  if (isCollab)
+                     GestureDetector(
+                       onTap: () {
                         setState(() {
                           selectedCollabrations = !selectedCollabrations;
                         });

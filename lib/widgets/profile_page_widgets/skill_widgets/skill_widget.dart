@@ -13,9 +13,9 @@ class SkillWidget extends StatefulWidget {
 
 class _SkillWidgetState extends State<SkillWidget> {
   List<SkillsModel> skills = [
-    SkillsModel(skillName: "Java", proficiency: 90, category: "Programming"),
-    SkillsModel(skillName: "C", proficiency: 50, category: "Programming"),
-    SkillsModel(skillName: "Dart", proficiency: 95, category: "Programming"),
+    // SkillsModel(skillName: "Java", proficiency: 90, category: "Programming"),
+    // SkillsModel(skillName: "C", proficiency: 50, category: "Programming"),
+    // SkillsModel(skillName: "Dart", proficiency: 95, category: "Programming"),
   ];
   @override
   Widget build(BuildContext context) {

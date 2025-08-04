@@ -27,6 +27,7 @@ class TextFieldWidget extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        hintStyle: TextStyle(color: Colors.grey),
         suffixIcon: suffixIcon,
         border: OutlineInputBorder(),
       ),
