@@ -23,6 +23,10 @@ var cloudinary = Cloudinary.fromStringUrl(key);
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  //createe a neww git repooo
+  //and add in repooo
+  
   cloudinary.config.urlConfig.secure = true;
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
